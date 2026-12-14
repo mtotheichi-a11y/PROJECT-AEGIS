@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
+using AegisWorld;
 
 namespace DeadWorld
 {
@@ -82,6 +83,7 @@ namespace DeadWorld
                 actor.transform.localPosition = Vector3.Scale(actor.transform.localPosition -
                     new Vector3(bounds.center.x,bounds.min.y,bounds.center.z),scale);
             }
+            AegisCombatFx.AttachWeapon(actor, id);
             return actor;
         }
 

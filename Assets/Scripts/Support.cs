@@ -1,4 +1,5 @@
 using UnityEngine;
+using AegisWorld;
 
 namespace DeadWorld
 {
@@ -62,8 +63,12 @@ namespace DeadWorld
             }
             helpIn-=dt;
             if(helpIn>0)return;
-            int member=FriendIds[helper++%count];
+            int slot=helper++%count;
+            int member=FriendIds[slot];
             Cue=Campaign.Team[member]+" unterstützt dich";
+            AegisCombatFx.Shot(member, Friends[slot] ? Friends[slot].position + Vector3.up * 1.25f : target.body.transform.position,
+                target.body.transform.position + Vector3.up * (Machine.Heights[target.rig.Kind] * .62f),
+                new Color(.45f, .9f, 1f));
             Hit(target,6+state.gear[member]*2,true);
             helpIn=4.5f/count;
         }

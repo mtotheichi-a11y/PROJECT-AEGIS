@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using AegisWorld;
 
 namespace DeadWorld
 {
@@ -75,6 +76,7 @@ namespace DeadWorld
                 case 7:Cue="Sprint für 4 Sekunden";break;
             }
             recovery[i]=20;
+            AegisCombatFx.Ability(i, world.Player.position);
             return true;
         }
 
@@ -97,6 +99,7 @@ namespace DeadWorld
         public int Tick(float delta, float movement, bool guard, bool precision, Vector2? aim)
         {
             if (paused) return 0;
+            AegisCombatFx.SetRain(world.Player.position, state.weather == 1);
             float previous=health;
             Hurt=Mathf.Max(0,Hurt-delta);
             for(int i=0;i<8;i++)recovery[i]=Mathf.Max(0,recovery[i]-delta);
@@ -190,7 +193,11 @@ namespace DeadWorld
             cooldown = state.RoleIndex == 0 ? .17f : .23f;
             world.FireKick();
             Physics.SyncTransforms();
-            if (!Physics.Raycast(world.Camera.ScreenPointToRay(aim), out RaycastHit hit, 52)) return;
+            Ray ray = world.Camera.ScreenPointToRay(aim);
+            bool struck = Physics.Raycast(ray, out RaycastHit hit, 52);
+            AegisCombatFx.Shot(state.active, world.Player.position + Vector3.up * 1.25f,
+                struck ? hit.point : ray.GetPoint(42), new Color(1f, .78f, .35f));
+            if (!struck) return;
             Enemy enemy = enemies.Find(candidate => candidate.body == hit.collider.gameObject);
             if (enemy == null) return;
             Hit(enemy, Damage[state.RoleIndex] + (state.levels[0]-1)*3 + state.gear[state.active]*6 + Mathf.Min(state.xp/150, 15));
@@ -203,7 +210,9 @@ namespace DeadWorld
             enemy.health-=value;
             Record(enemy,value,ally);
             enemy.hit = 1;
-            if (enemy.health > 0) return;
+            Vector3 spot = enemy.body.transform.position + Vector3.up * (Machine.Heights[enemy.rig.Kind] * .62f);
+            if (enemy.health > 0) { AegisCombatFx.Impact(spot, new Color(1f, .55f, .25f)); return; }
+            AegisCombatFx.Death(spot, new Color(1f, .45f, .2f));
             enemies.Remove(enemy);
             enemy.body.SetActive(false);
             Object.Destroy(enemy.body);
@@ -221,6 +230,7 @@ namespace DeadWorld
             if (healed || state.med < 1 || health >= MaxHealth) return false;
             healed = true;
             state.med--;
+            AegisCombatFx.Ability(5, world.Player.position);
             health = Mathf.Min(MaxHealth, health + 30 + (state.levels[1]-1)*8 + (state.RoleIndex == 1 ? 15 : 0));
             return true;
         }
@@ -230,6 +240,7 @@ namespace DeadWorld
             if (charge < 100 || enemies.Count == 0) return;
             charge = 0;
             Cue = Techniques[state.RoleIndex];
+            AegisCombatFx.Special(world.Player.position);
             for (int i = enemies.Count-1; i >= 0; i--) Hit(enemies[i], 58 + state.gear[state.active]*4);
             if (state.squad[1]) health = Mathf.Min(MaxHealth, health+18);
             world.FireKick();
@@ -248,6 +259,7 @@ namespace DeadWorld
 
         public void Clear()
         {
+            AegisCombatFx.SetRain(world.Player.position, false);
             ClearTeam();
             Rumble.Stop();
             foreach (Enemy enemy in enemies)
