@@ -32,6 +32,12 @@ Grafik-Basis von Built-in auf URP um. `main` bleibt unverändert (Rollback).
   Laufzeit-Materialien nutzen unter URP `Universal Render Pipeline/Lit`
   statt `Standard`, inkl. `_BaseColor`/`_Smoothness`. Ambient ist jetzt
   Trilight statt Flat (Studio/HQ/Welt), Farben unverändert übernommen.
+- `Assets/Resources/Aegis/Skyline.shader` + `Assets/Resources/Nordpass/Machine.shader`:
+  URP-SubShader ergänzt (Neon-Hintergrund bzw. Vertex-Farben-Metall mit
+  Glow/`_Flash`, Licht, Schatten, Fog), Built-in-Original als Fallback.
+- Neu: `AegisTrimTextureGenerator.cs`, Menü **AEGIS → Trim-Texturen
+  erzeugen (falls fehlend)**: erzeugt Albedo/Normal/Roughness 1024² mit
+  sechs Bändern prozedural, überschreibt nichts Vorhandenes.
 - Keine Gameplay-Logik geändert, keine Binärdateien angefasst.
 
 ## Bekannte Risiken / noch offen
@@ -39,11 +45,15 @@ Grafik-Basis von Built-in auf URP um. `main` bleibt unverändert (Rollback).
 - **Nicht kompiliert/getestet:** Hier gibt es keinen Unity-Editor. Shader-
   Kompilierung, URP-Asset-Erzeugung und Material-Look sind erst in Unity
   6000.0.23f1 auf dem PC prüfbar.
-- Built-in-Shader `Aegis/Skyline` (Studio-Hintergrund) und
-  `Nordpass/Machine` (Maschinen, Vertex-Farben) sind **nicht** umgestellt
-  und können unter URP fehlen/pink sein. Das ist der nächste Schritt, wenn
-  der Rest läuft — nicht stillschweigend als erledigt betrachten.
-- Binärdateien fehlen weiterhin im Repo (63 Projekt-Dateien + 3 Trim-PNGs):
+- Erledigt: `Aegis/Skyline` (Studio-Neon-Hintergrund, Shader `AEGIS/Neon`)
+  und `Nordpass/Machine` (Maschinen, Vertex-Farben + `_Flash`) haben jetzt
+  einen URP-SubShader mit Licht/Schatten und das Built-in-Original als
+  zweiten SubShader. Gleicher Shader-Name, gleiche Properties, kein
+  Codewechsel nötig. Look ungetestet (kein Unity-Compile hier).
+- Binärdateien fehlen weiterhin im Repo (63 Projekt-Dateien; die 3
+  Trim-PNGs kann jetzt das Menü **AEGIS → Trim-Texturen erzeugen
+  (falls fehlend)** prozedural in Unity erzeugen, vorhandene .meta/GUIDs
+  bleiben erhalten):
   FBX, Texturen, `.bytes`. Ohne sie startet das Projekt nicht vollständig.
 - Fast keine `.meta`-Dateien im Projekt: Unity erzeugt sie beim ersten
   Import; danach bitte mit committen, damit GUIDs stabil bleiben.
@@ -55,7 +65,8 @@ Grafik-Basis von Built-in auf URP um. `main` bleibt unverändert (Rollback).
 1. Branch ziehen: `git fetch && git checkout grafik-urp`
    (oder in GitHub Desktop den Branch `grafik-urp` auswählen).
 2. Binärdateien ergänzen: `Assets/Resources/...` (FBX/Texturen/`.bytes`)
-   und die 3 Trim-PNGs aus dem Starter-ZIP ins Projekt kopieren, committen
+   ins Projekt kopieren, committen (Trim-PNGs alternativ per Menü
+   **AEGIS → Trim-Texturen erzeugen (falls fehlend)** erzeugen lassen)
    (ggf. Git LFS). Liste: `docs/GRAFIK_INTEGRATION_DE.md`.
 3. Projekt mit **Unity 6000.0.23f1** öffnen, Paket-Import abwarten.
    Falls URP 17.0.3 nicht aufgelöst wird: Package Manager → Universal RP
