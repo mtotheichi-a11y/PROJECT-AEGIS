@@ -39,4 +39,4 @@
 
 ## Rückmeldung an Flocke
 Screenshot Menü + Studio + Kampf + Console, FPS-Werte, Fehlertexte wörtlich.
-Danach: APK-Schritt für das S26 FE.
+Bis Charlie bleibt der Testumfang auf Windows beschränkt.

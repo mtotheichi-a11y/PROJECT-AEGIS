@@ -30,7 +30,7 @@ namespace AegisWorld
         [Serializable]
         private sealed class Database
         {
-            public int version;
+            public int version = 0;
             public string stand = "";
             public string quelle = "";
             public Entry[] eintraege = Array.Empty<Entry>();

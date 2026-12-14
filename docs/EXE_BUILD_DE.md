@@ -1,23 +1,11 @@
-# Windows-EXE bauen (Unity 6)
+# PROJECT AEGIS BETA 1.1 unter Windows
 
-## Vor dem Build
-- [ ] Projekt in Unity 6 öffnen, Konsolen-Fehler auf 0 bringen.
-- [ ] Grafik einrichten: Menü `AEGIS → Grafik einrichten`, Char-Presets und Level-Materialien zuweisen (siehe `Assets/AEGIS_Graphics/Docs/README_DE.md`).
-- [ ] Color Space: Linear (Project Settings → Player → Other Settings), wenn die Chars sonst ausgewaschen wirken.
-
-## Build Settings (File → Build Settings / Build Profiles)
-- [ ] Plattform: Windows, Architektur x86_64.
-- [ ] Szenen in dieser Reihenfolge aktiv: 1. Studio (Start), 2. HQ, 3. Arena. Weitere Szenen danach.
-- [ ] Development Build nur für Fehlersuche, für den Testbuild aus.
-
-## Player Settings
-- [ ] Company/Product Name gesetzt, Version = aktueller Testbuild (z. B. 8.9.2).
-- [ ] Auflösung: Windowed + Fullscreen erlauben, 1920×1080 als Standard.
-- [ ] Quality (PC): Schatten hoch/2048, MSAA 2×–4×, Anisotropie 8×, VSync an.
-
-## Bauen
-- Menü `AEGIS → EXE bauen (Windows 64-bit)` (Script liegt bei) **oder** Build Settings → Build.
-- Ausgabe: `Builds/Windows/PROJECT-AEGIS.exe` (Builds-Ordner ist per .gitignore ausgeschlossen).
+1. Vollständige Projektkopie verwenden. Der reine Git-Stand ohne Binärdateien reicht für den Spieltest nicht aus. Fehlende FBX-Dateien sind ein Importproblem. Bei Safe Mode zuerst die erste rote Compiler- oder Paketmeldung in der Console prüfen. Das Protokoll liegt unter `%LOCALAPPDATA%\Unity\Editor\Editor.log`.
+2. Mit Unity 6000.0.23f1 öffnen. Paketauflösung für URP 17.0.3 und Kompilierung abwarten. Erst bei fehlerfreier Console weitergehen.
+3. `Assets/Scenes/DeadWorld.unity` öffnen und **AEGIS → Import prüfen** ausführen. Die Szene enthält den Einstieg für Studio, HQ und Arena. Sie muss im Windows-x64-Buildprofil an erster Stelle aktiviert sein.
+4. Linear als Farbraum wählen, **AEGIS → URP einrichten** ausführen, Szene speichern und im Play Mode prüfen.
+5. **AEGIS → EXE bauen (Windows 64-bit)** führt die Importprüfung erneut aus. Das Ziel ist `Builds/Windows/PROJECT-AEGIS_BETA_1.1.exe`. Zum Test den gesamten Ausgabeordner zusammenlassen. Bei einem fehlgeschlagenen Build kann eine ältere EXE im Ordner liegen.
+6. Unity schließen, EXE starten und nach dem Test `%USERPROFILE%\AppData\LocalLow\DefaultCompany\PROJECT AEGIS\Player.log` prüfen.
 
 ## Test-Checkliste EXE
 - [ ] Startet ohne Fehler, Studio lädt.
@@ -26,4 +14,4 @@
 - [ ] FPS stabil (Ziel 60), keine Ruckler beim Szenenwechsel.
 - [ ] Mission starten, Save anlegen, Spiel neu starten, Save lädt.
 - [ ] Screenshots: Studio-Char nah, HQ, Arena.
-- Erst wenn alles sitzt: weiter mit `APK_UPDATE_DE.md`.
+- Bis Charlie bleibt der Testumfang auf Windows beschränkt.

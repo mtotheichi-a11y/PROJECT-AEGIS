@@ -20,8 +20,21 @@ namespace DeadWorld
         }
 
         [MenuItem("AEGIS/Import prüfen",false,1)]
-        public static void Validate()
+        public static void Validate() => ValidateImport(true);
+
+        internal static void ValidateImport(bool showResult)
         {
+            // Check before enumerating folders. Git checkouts can lack entire binary directories.
+            var expected = Team.Select(key => "Aegis/" + key + ".fbx")
+                .Concat(new[] {"viki","sophia","mara","lena"}.Select(key => "Aegis/" + key + "_night.fbx"))
+                .Concat(Team.Take(5).Select(key => "Characters/" + key + "_refined.fbx"))
+                .Concat(Machine.Assets.Select(key => "Nordpass/" + key + ".bytes"))
+                .Concat(new[] {"Nordpass/gear.png","Nordpass/team.png","Nordpass/Bezirk.png"});
+            var missing = expected.Where(path => !File.Exists("Assets/Resources/" + path)).ToArray();
+            if (missing.Length > 0)
+                throw new InvalidDataException("Unvollständiges Projekt. Unter Assets/Resources fehlen " +
+                    missing.Length + " Pflichtdateien. Bitte vollständige BETA 1.1 entpacken.\n" +
+                    string.Join("\n", missing));
             int files=0, takes=0;
             var dirs = new[]{"Assets/Resources/Aegis","Assets/Resources/Characters"};
             foreach(string path in dirs.SelectMany(dir=>Directory.EnumerateFiles(dir,"*.fbx")).Select(p=>p.Replace('\\','/')))
@@ -76,7 +89,7 @@ namespace DeadWorld
             if(!machineShader || ShaderUtil.ShaderHasError(machineShader))throw new InvalidDataException("Shader für Gegner prüfen");
             string report="AEGIS   /   "+files+" Modelle und "+takes+" Pflichtclips geprüft.";
             Debug.Log(report);
-            if(!Application.isBatchMode) EditorUtility.DisplayDialog("AEGIS",report,"OK");
+            if(showResult && !Application.isBatchMode) EditorUtility.DisplayDialog("AEGIS",report,"OK");
         }
         [MenuItem("AEGIS/VRoid-Avatar zuordnen",false,20)]
         private static void Avatar()
@@ -162,15 +175,7 @@ namespace DeadWorld
             }
             finally {UnityEngine.Object.DestroyImmediate(copy);}
         }
-        [MenuItem("AEGIS/Windows-Build erstellen",false,40)]
-        public static void BuildWindows()
-        {
-            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            Validate();
-            Directory.CreateDirectory("Builds/Windows");
-            var report=BuildPipeline.BuildPlayer(new[]{Scene},"Builds/Windows/AEGIS.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
-            if (report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)
-                throw new Exception("Windows-Export fehlgeschlagen. Details stehen in der Console.");
-        }
+        // Keep the original batch entry point for existing Windows build scripts.
+        public static void BuildWindows() => global::AegisExeBuild.BuildWindowsExe();
     }
 }
