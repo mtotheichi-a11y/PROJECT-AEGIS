@@ -21,7 +21,7 @@ namespace AegisWorld
         private static readonly Color Red = new Color(.78f, .16f, .14f);
         private static readonly Color Green = new Color(.20f, .34f, .18f);
         private static readonly Color GreenLight = new Color(.30f, .46f, .24f);
-        private static readonly Color Puddle = new Color(.16f, .26f, .34f);
+        private static readonly Color PuddleColor = new Color(.16f, .26f, .34f);
 
         private static Transform Root(Transform parent, string name, Vector3 pos, float yaw = 0)
         {
@@ -269,7 +269,7 @@ namespace AegisWorld
         public static void Puddle(Transform parent, Vector3 pos, float radius)
         {
             Cyl(parent, "Pfütze", pos + Vector3.up * .015f, new Vector3(radius * 2, .02f, radius * 1.5f),
-                Puddle, .95f, .12f);
+                PuddleColor, .95f, .12f);
         }
 
         // ---------- Stations-Aufwertung ----------
