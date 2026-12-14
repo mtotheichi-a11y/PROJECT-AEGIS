@@ -230,33 +230,7 @@ namespace AEGIS.Graphics.Editor
 
         private static void CreateVolume()
         {
-            // URP-Volume per Reflection, damit dieses Script auch ohne
-            // URP-Paket kompiliert (Built-in-Projekte).
-            Type volumeType = Type.GetType(
-                "UnityEngine.Rendering.Volume, Unity.RenderPipelines.Core.Runtime");
-            if (volumeType == null)
-            {
-                Debug.LogWarning("[AEGIS] URP-Volume-Typ nicht gefunden. Volume manuell anlegen " +
-                                 "und AEGIS_VolumeProfile zuweisen.");
-                return;
-            }
-            GameObject go = GameObject.Find("AEGIS_GlobalVolume");
-            if (go == null)
-            {
-                go = new GameObject("AEGIS_GlobalVolume");
-                Undo.RegisterCreatedObjectUndo(go, "AEGIS Volume erstellen");
-            }
-            Component volume = go.GetComponent(volumeType);
-            if (volume == null) volume = Undo.AddComponent(go, volumeType);
-            var profile = AssetDatabase.LoadAssetAtPath<ScriptableObject>(
-                Root + "/Settings/AEGIS_VolumeProfile.asset");
-            PropertyInfo isGlobal = volumeType.GetProperty("isGlobal");
-            PropertyInfo sharedProfile = volumeType.GetProperty("sharedProfile");
-            if (isGlobal != null) isGlobal.SetValue(volume, true);
-            if (sharedProfile != null && profile != null) sharedProfile.SetValue(volume, profile);
-            if (profile == null)
-                Debug.LogWarning("[AEGIS] Volume-Profil-Asset nicht ladbar - Profil im Volume " +
-                                 "manuell neu anlegen (ACES/Bloom/Vignette, Werte in README).");
+            AegisUrpSetup.CreateGlobalVolume();
 
             // Post Processing an der Hauptkamera aktivieren (URP-Kamera-Daten)
             Camera cam = Camera.main;

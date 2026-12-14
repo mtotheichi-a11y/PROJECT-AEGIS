@@ -157,7 +157,7 @@ namespace AEGIS.Graphics.Editor
             }
         }
 
-        private static void CreateGlobalVolume()
+        internal static void CreateGlobalVolume()
         {
             Type volumeType = Type.GetType(
                 "UnityEngine.Rendering.Volume, Unity.RenderPipelines.Core.Runtime");
@@ -174,14 +174,16 @@ namespace AEGIS.Graphics.Editor
             }
             Component volume = go.GetComponent(volumeType);
             if (volume == null) volume = Undo.AddComponent(go, volumeType);
-            var profile = AssetDatabase.LoadAssetAtPath<ScriptableObject>(ProfilePath);
-            PropertyInfo isGlobal = volumeType.GetProperty("isGlobal");
-            PropertyInfo sharedProfile = volumeType.GetProperty("sharedProfile");
-            if (isGlobal != null) isGlobal.SetValue(volume, true);
-            if (sharedProfile != null && profile != null) sharedProfile.SetValue(volume, profile);
-            if (profile == null)
-                Debug.LogWarning("[AEGIS] Volume-Profil fehlt: " + ProfilePath +
-                    " - Profil manuell anlegen (ACES/Bloom/Vignette).");
+            // Load the VolumeProfile itself, not one of its ScriptableObject sub-assets.
+            FieldInfo sharedProfile = volumeType.GetField("sharedProfile");
+            if (sharedProfile == null)
+                throw new MissingFieldException(volumeType.FullName, "sharedProfile");
+            var profile = AssetDatabase.LoadAssetAtPath(ProfilePath, sharedProfile.FieldType);
+            if (!profile) throw new InvalidDataException("Volume-Profil fehlt oder ist ungültig: " + ProfilePath);
+            Undo.RecordObject(volume, "AEGIS Volume konfigurieren");
+            volumeType.GetProperty("isGlobal")?.SetValue(volume, true);
+            sharedProfile.SetValue(volume, profile);
+            EditorUtility.SetDirty(volume);
         }
     }
 }

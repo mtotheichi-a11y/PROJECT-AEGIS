@@ -19,6 +19,15 @@ public static class AegisExeBuild
             throw new InvalidDataException("Build-Profil prüfen. Startszene muss Assets/Scenes/DeadWorld.unity sein. Alle aktiven Szenen müssen vorhanden sein.");
 
         DeadWorld.AegisTools.ValidateImport(false);
+        var pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+        if (!pipeline || pipeline.GetType().FullName != "UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset")
+            throw new InvalidDataException("Vor dem Windows-Build bitte AEGIS → URP einrichten ausführen und die Szene speichern.");
+        foreach (var name in new[] { "AEGIS_CharacterCelURP", "AEGIS_EveningSky" })
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Resources/" + name + ".shader");
+            if (!shader || ShaderUtil.ShaderHasError(shader))
+                throw new InvalidDataException("Shader prüfen: " + name);
+        }
 
         string outputDir = Path.Combine("Builds", "Windows");
         Directory.CreateDirectory(outputDir);
