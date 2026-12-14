@@ -1,0 +1,78 @@
+# AEGIS URP-Branch (`grafik-urp`)
+
+Stand: AEGIS 8.9.6, Unity **6000.0.23f1**. Reihenfolge bleibt: **erst Windows-EXE
+fertig bauen und testen, dann Android-APK.** Dieser Branch stellt nur die
+Grafik-Basis von Built-in auf URP um. `main` bleibt unverändert (Rollback).
+
+## Was geändert wurde
+
+- `Packages/manifest.json`: `com.unity.render-pipelines.universal` **17.0.3**
+  ergänzt. Begründung: URP 17.0 ist die Unity-6.0-Linie (6000.0); 17.0.3 ist
+  ein Patch dieser Linie. **Zu verifizieren:** Falls Unity 6000.0.23f1 diese
+  Version nicht auflöst, im Package Manager die für 6000.0 angebotene
+  17.0.x-Version installieren und `manifest.json` anpassen. Keine neuere
+  Linie (17.1+) mit diesem Editor mischen.
+- Neu: `Assets/AEGIS_Graphics/Scripts/Editor/AegisUrpSetup.cs` mit Menü
+  **AEGIS → URP einrichten (Pipeline + Volume, PC-EXE)**. Erzeugt per Code
+  `AEGIS_URP_Renderer.asset` + `AEGIS_URP_Pipeline.asset` unter
+  `Assets/AEGIS_Graphics/Settings/`, trägt die Pipeline in GraphicsSettings
+  und alle Quality-Stufen ein, setzt PC-Werte (MSAA 4×, Render Scale 1.0,
+  HDR an, Schatten 2048, Distanz 55 m, 4 Cascades) und legt ein globales
+  Volume mit `AEGIS_VolumeProfile` (ACES, Bloom, Vignette) an. Prüft den
+  Color Space und warnt bei Gamma, stellt ihn aber nicht automatisch um.
+- `Assets/Scripts/CharacterMaterials.cs`: unter URP jetzt
+  `AEGIS/CharacterCelURP` (Fallback URP Lit), `_BaseColor`/`_BaseMap` inkl.
+  Scale/Offset gesetzt. Der Built-in-Shader `Aegis/Archive` wird nur noch
+  ohne Pipeline benutzt (unter URP wäre er pink).
+- `Assets/Scripts/Actors.cs` (`Paint`): unter URP `AEGIS/CharacterCelURP`
+  statt Built-in-Surface-Shader `Aegis/Silk`; Palette-Farbe, Haut-Textur,
+  Smoothness, Metallic, Glow und Accent werden auf die URP-Properties
+  gemappt. Ohne Pipeline bleibt das alte Verhalten.
+- `Studio.cs`, `Headquarters.cs`, `PassDrive.cs`, `World.cs`:
+  Laufzeit-Materialien nutzen unter URP `Universal Render Pipeline/Lit`
+  statt `Standard`, inkl. `_BaseColor`/`_Smoothness`. Ambient ist jetzt
+  Trilight statt Flat (Studio/HQ/Welt), Farben unverändert übernommen.
+- Keine Gameplay-Logik geändert, keine Binärdateien angefasst.
+
+## Bekannte Risiken / noch offen
+
+- **Nicht kompiliert/getestet:** Hier gibt es keinen Unity-Editor. Shader-
+  Kompilierung, URP-Asset-Erzeugung und Material-Look sind erst in Unity
+  6000.0.23f1 auf dem PC prüfbar.
+- Built-in-Shader `Aegis/Skyline` (Studio-Hintergrund) und
+  `Nordpass/Machine` (Maschinen, Vertex-Farben) sind **nicht** umgestellt
+  und können unter URP fehlen/pink sein. Das ist der nächste Schritt, wenn
+  der Rest läuft — nicht stillschweigend als erledigt betrachten.
+- Binärdateien fehlen weiterhin im Repo (63 Projekt-Dateien + 3 Trim-PNGs):
+  FBX, Texturen, `.bytes`. Ohne sie startet das Projekt nicht vollständig.
+- Fast keine `.meta`-Dateien im Projekt: Unity erzeugt sie beim ersten
+  Import; danach bitte mit committen, damit GUIDs stabil bleiben.
+- URP-Lichtintensitäten wirken anders als Built-in: Studio/HQ/Arena können
+  zu hell/dunkel sein. Erst Screenshot, dann feintunen — nicht blind raten.
+
+## Was Michael in Unity tun muss
+
+1. Branch ziehen: `git fetch && git checkout grafik-urp`
+   (oder in GitHub Desktop den Branch `grafik-urp` auswählen).
+2. Binärdateien ergänzen: `Assets/Resources/...` (FBX/Texturen/`.bytes`)
+   und die 3 Trim-PNGs aus dem Starter-ZIP ins Projekt kopieren, committen
+   (ggf. Git LFS). Liste: `docs/GRAFIK_INTEGRATION_DE.md`.
+3. Projekt mit **Unity 6000.0.23f1** öffnen, Paket-Import abwarten.
+   Falls URP 17.0.3 nicht aufgelöst wird: Package Manager → Universal RP
+   in der angebotenen 17.0.x-Version installieren, `manifest.json` prüfen.
+4. Color Space auf **Linear** stellen, falls gewarnt wird
+   (Project Settings → Player → Other Settings), Editor-Neustart abwarten.
+5. Szene `Assets/Scenes/DeadWorld.unity` öffnen, Menü
+   **AEGIS → URP einrichten (Pipeline + Volume, PC-EXE)** ausführen,
+   Console auf Fehler prüfen (pink = Shader-Problem, bitte Screenshot).
+6. **Play** drücken: Studio (alle 8 Chars), HQ und Arena/Welt ansehen,
+   Screenshots machen, FPS notieren, Mission + Save kurz testen.
+7. EXE bauen: **AEGIS → EXE bauen (Windows 64-bit)**, Build starten und
+   dieselben Punkte in der EXE prüfen.
+8. Erst wenn die EXE sitzt: APK als Update (gleiches Package/Signatur,
+   versionCode erhöhen, leichtere URP-Werte fürs S26 FE).
+
+## Rollback
+
+`git checkout main` — dort ist der unveränderte Built-in-Stand 8.9.6
+plus Grafikpaket. Nichts auf `main` wurde für diesen Branch angefasst.

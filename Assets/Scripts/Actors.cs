@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace DeadWorld
@@ -131,7 +132,11 @@ namespace DeadWorld
             if (!Cache.TryGetValue(key,out var map))
             {
                 var source = Resources.Load<TextAsset>(path + "_palette");
-                var shader = Resources.Load<Shader>("Aegis/Silk");
+                // Silk ist Built-in-Surface-Shader (unter URP pink): dann AEGIS-Cel-URP, sonst URP Lit.
+                bool urp = GraphicsSettings.currentRenderPipeline != null;
+                var shader = urp
+                    ? Shader.Find("AEGIS/CharacterCelURP") ?? Shader.Find("Universal Render Pipeline/Lit")
+                    : Resources.Load<Shader>("Aegis/Silk");
                 if (!source || !shader) { Debug.LogWarning("Materialprofil fehlt " + path); return; }
                 var skinMap = Resources.Load<Texture2D>(path.Replace("_night","")+"_dermis");
                 var palette = JsonUtility.FromJson<Palette>(source.text).materials;
@@ -145,19 +150,32 @@ namespace DeadWorld
                     var color = new Color(rgb[0],rgb[1],rgb[2]).gamma;
                     if (trim && tint > 0) color = Colors[tint];
                     var mat = new Material(shader) {name=s.name,color=color};
-                    mat.SetFloat("_Occlusion",1);
+                    void SetF(string prop,float v){ if(mat.HasProperty(prop)) mat.SetFloat(prop,v); }
+                    if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor",color);
+                    SetF("_Occlusion",1);
                     if (skin && skinMap)
                     {
                         mat.color = Color.white;
-                        mat.SetTexture("_MainTex",skinMap);
+                        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor",Color.white);
+                        if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex",skinMap);
+                        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap",skinMap);
                     }
-                    mat.SetFloat("_Fabric",name=="fieldjacket" || name=="pants" || name=="shortcoat" || name=="scarf" || name=="satin" || name=="velvet" || name=="onyx" || name=="stockings" ? 1:0);
-                    mat.SetFloat("_Shine",1f-s.roughness);
-                    mat.SetFloat("_Face",skin && skinMap ? 1:0);
-                    mat.SetFloat("_Skin",skin ? 1:0);
-                    mat.SetFloat("_Hair",name=="hair" ? 1:0);
-                    mat.SetFloat("_Glow",name=="crystal" || name=="catchlight" || name=="uniformpiping" ? .65f : 0);
-                    mat.SetFloat("_Alloy",name=="brushedbrass" || name=="titanium" ? 1 : 0);
+                    bool fabric = name=="fieldjacket" || name=="pants" || name=="shortcoat" || name=="scarf" || name=="satin" || name=="velvet" || name=="onyx" || name=="stockings";
+                    bool glow = name=="crystal" || name=="catchlight" || name=="uniformpiping";
+                    bool alloy = name=="brushedbrass" || name=="titanium";
+                    SetF("_Fabric",fabric ? 1:0);
+                    SetF("_Shine",1f-s.roughness);
+                    SetF("_Smoothness",1f-s.roughness);
+                    SetF("_Face",skin && skinMap ? 1:0);
+                    SetF("_Skin",skin ? 1:0);
+                    SetF("_Hair",name=="hair" ? 1:0);
+                    SetF("_Glow",glow ? .65f : 0);
+                    SetF("_EmissiveStrength",glow ? .65f : 0);
+                    SetF("_Alloy",alloy ? 1 : 0);
+                    SetF("_Metallic",alloy ? .85f : 0);
+                    SetF("_SurfaceType",skin ? 1 : name=="hair" ? 2 : alloy ? 3 : 0);
+                    if (trim && tint > 0 && mat.HasProperty("_AccentColor"))
+                    { mat.SetColor("_AccentColor",Colors[tint]); SetF("_AccentStrength",.8f); }
                     map[name] = mat;
                 }
                 Cache.Add(key,map);

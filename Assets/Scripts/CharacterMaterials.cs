@@ -36,7 +36,10 @@ namespace DeadWorld
                 if (!recipe) return;
                 Surface[] surfaces = JsonUtility.FromJson<Palette>(recipe.text)?.materials;
                 if (surfaces == null) return;
-                Shader shader = Shader.Find(GraphicsSettings.currentRenderPipeline ? "Universal Render Pipeline/Lit" : "Standard");
+                // URP: AEGIS-Cel-Shader bevorzugen, sonst URP Lit. Built-in: Standard.
+                Shader shader = GraphicsSettings.currentRenderPipeline
+                    ? Shader.Find("AEGIS/CharacterCelURP") ?? Shader.Find("Universal Render Pipeline/Lit")
+                    : Shader.Find("Standard");
                 if (!shader) return;
                 foreach (Surface surface in surfaces)
                     palette[Key(surface.name)] = Build(shader, surface, folder);
@@ -57,19 +60,37 @@ namespace DeadWorld
 
         private static Material Build(Shader shader, Surface surface, string folder)
         {
-            if (surface.alpha == "OPAQUE" && (surface.name.Contains("hand-painted") || surface.name.EndsWith("fringe")))
+            // Archive ist ein Built-in-Surface-Shader und waere unter URP pink.
+            if (!GraphicsSettings.currentRenderPipeline && surface.alpha == "OPAQUE" &&
+                (surface.name.Contains("hand-painted") || surface.name.EndsWith("fringe")))
             {
                 Shader painted = Resources.Load<Shader>("Aegis/Archive");
                 if (painted) shader = painted;
             }
             var material = new Material(shader) { name = surface.name };
             if (surface.tint?.Length == 4)
-                material.color = new Color(surface.tint[0], surface.tint[1], surface.tint[2], surface.tint[3]);
+            {
+                Color tint = new Color(surface.tint[0], surface.tint[1], surface.tint[2], surface.tint[3]);
+                material.color = tint;
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
+            }
             if (!string.IsNullOrEmpty(surface.texture))
             {
-                material.mainTexture = Resources.Load<Texture2D>(folder + surface.texture);
-                if (surface.scale?.Length == 2) material.mainTextureScale = new Vector2(surface.scale[0], surface.scale[1]);
-                if (surface.offset?.Length == 2) material.mainTextureOffset = new Vector2(surface.offset[0], surface.offset[1]);
+                Texture2D tex = Resources.Load<Texture2D>(folder + surface.texture);
+                material.mainTexture = tex;
+                if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", tex);
+                if (surface.scale?.Length == 2)
+                {
+                    Vector2 scale = new Vector2(surface.scale[0], surface.scale[1]);
+                    material.mainTextureScale = scale;
+                    if (material.HasProperty("_BaseMap")) material.SetTextureScale("_BaseMap", scale);
+                }
+                if (surface.offset?.Length == 2)
+                {
+                    Vector2 offset = new Vector2(surface.offset[0], surface.offset[1]);
+                    material.mainTextureOffset = offset;
+                    if (material.HasProperty("_BaseMap")) material.SetTextureOffset("_BaseMap", offset);
+                }
             }
             Set(material, "_Glossiness", surface.smoothness);
             Set(material, "_Smoothness", surface.smoothness);

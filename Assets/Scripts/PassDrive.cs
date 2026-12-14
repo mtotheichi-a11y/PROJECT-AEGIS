@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
 namespace DeadWorld
@@ -36,7 +37,12 @@ namespace DeadWorld
         private Material Surface(Color color)
         {
             if(paint.TryGetValue(color,out var mat))return mat;
-            mat=new Material(Shader.Find("Standard")){color=color};
+            Shader shader=GraphicsSettings.currentRenderPipeline
+                ? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")
+                : Shader.Find("Standard");
+            mat=new Material(shader){color=color};
+            if(mat.HasProperty("_BaseColor"))mat.SetColor("_BaseColor",color);
+            if(mat.HasProperty("_Smoothness"))mat.SetFloat("_Smoothness",.4f);
             paint.Add(color,mat);
             return mat;
         }

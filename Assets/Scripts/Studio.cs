@@ -53,7 +53,7 @@ namespace DeadWorld
             camera.fieldOfView = 28;
             camera.allowMSAA = !state.lowQuality;
             RenderSettings.fog = false;
-            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
             key = Lamp("Softbox",new Vector3(33,-32,0));
             edge = Lamp("Saum",new Vector3(21,143,0));
             fill = Lamp("Füllung",new Vector3(16,54,0));
@@ -87,13 +87,23 @@ namespace DeadWorld
             fill.color=stage==0 && light==0?new Color(1,.31f,.53f):light==1?new Color(1,.6f,.46f):new Color(.58f,.72f,1);
             fill.intensity=.46f;
             camera.backgroundColor=light==1?new Color(.105f,.066f,.1f):new Color(.032f,.066f,.105f);
-            RenderSettings.ambientLight=light==2?new Color(.44f,.56f,.68f):new Color(.43f,.45f,.55f);
+            Color ambient=light==2?new Color(.44f,.56f,.68f):new Color(.43f,.45f,.55f);
+            RenderSettings.ambientMode=AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor=ambient;
+            RenderSettings.ambientEquatorColor=ambient*.72f;
+            RenderSettings.ambientGroundColor=ambient*.38f;
+            RenderSettings.ambientIntensity=.9f;
         }
         private Material Finish(Color c, float metal=0, float emission=0)
         {
-            var mat=new Material(Shader.Find("Standard")) {color=c};
-            mat.SetFloat("_Metallic",metal);
-            mat.SetFloat("_Glossiness",.46f);
+            Shader shader=GraphicsSettings.currentRenderPipeline
+                ? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")
+                : Shader.Find("Standard");
+            var mat=new Material(shader) {color=c};
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor",c);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic",metal);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness",.46f);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness",.46f);
             if (emission>0) {mat.EnableKeyword("_EMISSION");mat.SetColor("_EmissionColor",c*emission);}
             paint.Add(mat);
             return mat;

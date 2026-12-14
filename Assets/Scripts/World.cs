@@ -77,8 +77,12 @@ namespace DeadWorld
 
         public void SetWeather(int weather, bool low)
         {
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = weather == 0 ? new Color(.40f,.48f,.56f) : new Color(.43f,.48f,.54f);
+            Color ambient = weather == 0 ? new Color(.40f,.48f,.56f) : new Color(.43f,.48f,.54f);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = ambient;
+            RenderSettings.ambientEquatorColor = ambient * .72f;
+            RenderSettings.ambientGroundColor = ambient * .4f;
+            RenderSettings.ambientIntensity = .9f;
             Color sky = weather == 0 ? new(.37f,.46f,.55f) : weather == 1 ? new(.24f,.31f,.38f) : new(.51f,.56f,.60f);
             Camera.backgroundColor = sky;
             RenderSettings.fog = true;
@@ -189,6 +193,7 @@ namespace DeadWorld
                 string shaderName = GraphicsSettings.currentRenderPipeline ? "Universal Render Pipeline/Lit" : "Standard";
                 Shader shader = Shader.Find(shaderName) ?? Shader.Find("Standard");
                 material = new Material(shader) { color = tint };
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
                 if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .23f);
                 if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .23f);
                 materials.Add(tint, material);

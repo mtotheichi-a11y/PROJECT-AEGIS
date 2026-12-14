@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
 namespace DeadWorld
@@ -47,6 +48,11 @@ namespace DeadWorld
             sun.type=LightType.Directional;
             sun.shadows=state.lowQuality?LightShadows.None:LightShadows.Soft;
             sun.intensity=1.22f;
+            RenderSettings.ambientMode=AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor=new Color(.42f,.5f,.62f);
+            RenderSettings.ambientEquatorColor=new Color(.3f,.36f,.44f);
+            RenderSettings.ambientGroundColor=new Color(.14f,.16f,.19f);
+            RenderSettings.ambientIntensity=.9f;
             Box(tile,0,-.21f,0,85,.36f,85,new(.12f,.205f,.215f));
             Box(tile,0,-.12f,0,24,.24f,18,asphalt);
             for(int s=-1;s<=1;s+=2)
@@ -80,7 +86,12 @@ namespace DeadWorld
             t.localScale=new(w,h,d);
             if(!palette.TryGetValue(c,out var m))
             {
-                m=new Material(Shader.Find("Standard")){color=c};
+                Shader shader=GraphicsSettings.currentRenderPipeline
+                    ? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")
+                    : Shader.Find("Standard");
+                m=new Material(shader){color=c};
+                if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",c);
+                if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",.35f);
                 if(c==light||c==trim){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*.68f);}
                 palette.Add(c,m);
             }
