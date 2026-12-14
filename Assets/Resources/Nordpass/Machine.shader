@@ -19,6 +19,8 @@ Shader "AEGIS/NordpassMachine" {
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl" // LerpWhiteTo fuer Shadows.hlsl (URP 17 bindet es nicht selbst ein)
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl" // LinearToSRGB
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             CBUFFER_START(UnityPerMaterial)
@@ -51,7 +53,7 @@ Shader "AEGIS/NordpassMachine" {
                 // Metallic 0.32, Smoothness 0.57, Emission = a*Farbe*1.65 + Flash*0.56
                 half3 metal = IN.color.rgb;
                 #ifdef UNITY_COLORSPACE_GAMMA
-                  metal = LinearToGammaSpace(metal);
+                  metal = LinearToSRGB(metal); // URP-Name, LinearToGammaSpace gibt es nur in Built-in/UnityCG
                 #endif
                 float smoothness = 0.57;
                 float metallic = 0.32;
@@ -95,6 +97,7 @@ Shader "AEGIS/NordpassMachine" {
             #pragma fragment ShadowFrag
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl" // LerpWhiteTo fuer Shadows.hlsl (URP 17 bindet es nicht selbst ein)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float _Flash;
