@@ -12,6 +12,7 @@ namespace DeadWorld
         private readonly Camera camera;
         private readonly Transform[] cars = new Transform[4];
         private readonly List<Transform>[] tires = {new(),new(),new(),new()};
+        private readonly AegisWorld.AegisPassCarFx[] carFx = new AegisWorld.AegisPassCarFx[4];
         private readonly Dictionary<Color,Material> paint = new();
         private readonly Mesh ground;
         private const float Radius = 48;
@@ -72,6 +73,7 @@ namespace DeadWorld
             sun.transform.rotation=Quaternion.Euler(49,33,0);
             sun.intensity=1.1f;
             ground=BuildRoad();
+            AegisWorld.AegisNordpassLandscape.Decorate(route.transform,camera,Road,Loop);
             for(int i=0;i<cars.Length;i++)BuildCar(i);
             Select(0);
         }
@@ -181,6 +183,7 @@ namespace DeadWorld
                     Prop(hub,new(s*.177f,0,0),new(.03f,.06f,.39f),glass);
                 }
             }
+            carFx[id]=AegisWorld.AegisNordpassLandscape.EnhanceCar(car,id,length);
         }
         public void Select(int id)
         {
@@ -202,6 +205,7 @@ namespace DeadWorld
             path+=travel*Radius/(Radius+lateral);
             lateral=Mathf.Clamp(lateral+travel*steering*(Current==2?.43f:Current==1?.28f:.37f),-5,5);
             roll+=travel/.4f*Mathf.Rad2Deg;
+            if(carFx[Current]!=null)carFx[Current].SetSpeed(Mathf.Abs(speed)/cap);
             Pose(dt);
         }
         private void Pose(float dt)
@@ -217,6 +221,7 @@ namespace DeadWorld
         }
         public void Dispose()
         {
+            AegisWorld.AegisNordpassLandscape.Restore();
             route.SetActive(false);
             Object.Destroy(route);Object.Destroy(ground);
             foreach(Material mat in paint.Values) Object.Destroy(mat);
