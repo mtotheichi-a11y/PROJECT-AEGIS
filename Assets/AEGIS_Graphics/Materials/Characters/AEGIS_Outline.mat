@@ -30,9 +30,9 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _OutlineWidth: 0.0016
+    - _OutlineWidth: 0.0011
     - _AlphaClip: 0
     - _Cutoff: 0.5
     m_Colors:
-    - _OutlineColor: {r: 0.16, g: 0.20, b: 0.24, a: 1}
+    - _OutlineColor: {r: 0.20, g: 0.24, b: 0.28, a: 1}
   m_BuildTextureStacks: []

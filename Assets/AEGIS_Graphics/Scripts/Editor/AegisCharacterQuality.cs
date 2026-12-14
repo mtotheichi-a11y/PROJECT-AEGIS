@@ -54,15 +54,23 @@ namespace AegisGraphics.Editor
                 importer.filterMode = FilterMode.Trilinear;
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.compressionQuality = 100;
-                if (path.Contains("_dermis")) importer.maxTextureSize = 2048;
-                else if (path.Contains("Portraits")) importer.maxTextureSize = 512;
-                else if (importer.maxTextureSize < 1024) importer.maxTextureSize = 1024;
+                // Anime-HQ: Char-Albedo/Haut bis 2048, Portraets 512,
+                // UV-Inseln nicht kacheln (Clamp), Albedo bleibt sRGB.
+                bool portrait = path.Contains("Portraits");
+                importer.sRGBTexture = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.maxTextureSize = portrait ? 512 : 2048;
+                var android = importer.GetPlatformTextureSettings("Android");
+                android.overridden = true;
+                android.maxTextureSize = portrait ? 512 : 1024;
+                android.format = TextureImporterFormat.ASTC_6x6;
+                importer.SetPlatformTextureSettings(android);
                 importer.SaveAndReimport();
                 count++;
             }
             Debug.Log("[AEGIS] Char-Textur-Import optimiert: " + count +
-                      " Texturen (Aniso 16, Mipmaps, HQ-Kompression). " +
-                      "Groessere Albedo-Texturen bleiben der naechste Qualitaetsschritt.");
+                      " Texturen (2048 Char/Haut, 512 Portraets, Aniso 16, Clamp, " +
+                      "HQ-Kompression, Android ASTC 6x6).");
         }
     }
 }

@@ -3,7 +3,7 @@ Shader "AEGIS/Neon" {
  // der Built-in-Stand, damit Studio.cs (Resources.Load<Shader>("Aegis/Skyline"),
  // material.mainTexture = Neon) unveraendert laeuft.
  // Erster SubShader: URP (Branch grafik-urp). Zweiter: Built-in-Fallback (main).
- Properties { _MainTex ("Skyline",2D)="black" {} }
+ Properties { _MainTex ("Skyline",2D)="black" {} _Brightness ("Brightness",Range(0,2))=1 }
  SubShader {
   Tags { "Queue"="Background" "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
   Pass {
@@ -15,7 +15,7 @@ Shader "AEGIS/Neon" {
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    CBUFFER_START(UnityPerMaterial)
-       float4 _MainTex_ST;
+       float4 _MainTex_ST; float _Brightness;
    CBUFFER_END
    struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
    struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -33,7 +33,7 @@ Shader "AEGIS/Neon" {
       #ifndef UNITY_COLORSPACE_GAMMA
        w *= w;
       #endif
-      return half4(sky * w + half3(0.012, 0.024, 0.046), 1.0);
+      return half4(sky * w * _Brightness + half3(0.012, 0.024, 0.046), 1.0);
    }
    ENDHLSL
   }
@@ -47,7 +47,7 @@ Shader "AEGIS/Neon" {
    #pragma fragment frag
    #include "UnityCG.cginc"
    struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
-   sampler2D _MainTex;
+   sampler2D _MainTex; float _Brightness;
    v2f vert(appdata_base input) {
       v2f output;
       output.pos = UnityObjectToClipPos(input.vertex);
@@ -61,7 +61,7 @@ Shader "AEGIS/Neon" {
       #ifndef UNITY_COLORSPACE_GAMMA
        w*=w;
       #endif
-      return fixed4(sky*w+half3(.012,.024,.046),1.);
+      return fixed4(sky*w*_Brightness+half3(.012,.024,.046),1.);
    }
    ENDCG
   }

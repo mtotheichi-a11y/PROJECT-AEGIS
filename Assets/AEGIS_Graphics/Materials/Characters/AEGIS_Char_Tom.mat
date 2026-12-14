@@ -43,12 +43,12 @@ Material:
     - _AccentStrength: 0.35
     - _SurfaceType: 3
     - _CelSteps: 3
-    - _ShadowStrength: 0.55
-    - _RimStrength: 0.32
-    - _RimPower: 3
+    - _ShadowStrength: 0.42
+    - _RimStrength: 0.2
+    - _RimPower: 4.5
     - _Smoothness: 0.65
     - _Metallic: 0.1
-    - _SpecStrength: 0.5
+    - _SpecStrength: 0.65
     - _EmissiveStrength: 1
     - _AlphaClip: 0
     - _Cutoff: 0.5

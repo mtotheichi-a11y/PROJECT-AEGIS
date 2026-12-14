@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -17,7 +18,10 @@ namespace DeadWorld
         private Transform atelier, skyline, local;
         private int stage;
         private readonly Camera camera;
-        private readonly Light key, edge, fill;
+        private readonly Light key, edge, fill, top;
+        private Component photoVolume;
+        private object depthOfField;
+        private FieldInfo dofFocus, dofAperture;
         private readonly List<Material> paint = new();
         private readonly Texture2D[] photos = new Texture2D[8];
         private readonly string[] shots = {"Ganzkörper","Halbnah","Porträt"};
@@ -28,6 +32,22 @@ namespace DeadWorld
         private static readonly Color Ice = AegisUiTheme.Accent;
         private static readonly Color Tint = AegisUiTheme.PanelLight;
         private int id, shot, light, move;
+        // Anime <-> Realistischer (0..1) und After-Dark-Stil (0 aus,
+        // 1 Leder Schwarz, 2 Neon Nacht, 3 Samt Weinrot). Nur Studio:
+        // Materialien werden geklont, Kampagne/Kampf bleiben unveraendert.
+        private float realism;
+        private int darkStyle;
+        private static readonly string[] DarkStyles =
+            {"Aus","Leder Schwarz","Neon Nacht","Samt Weinrot"};
+        private static readonly Color[] CharAccents =
+        {
+            new(.42f,.78f,.85f), new(.85f,.66f,.46f), new(.47f,.81f,.75f),
+            new(.58f,.73f,.51f), new(.81f,.55f,.62f), new(.40f,.48f,.32f),
+            new(.33f,.39f,.32f), new(.45f,.46f,.35f)
+        };
+        private readonly List<Material> actorMats = new();
+        private readonly List<Color> actorBaseColors = new();
+        private Vector3 actorBaseScale = Vector3.one;
         private float angle = 14, zoom = 1, startX;
         private bool spin, drag, hidden;
         private GameObject actor;
@@ -54,12 +74,18 @@ namespace DeadWorld
             camera.farClipPlane = 32;
             camera.fieldOfView = 28;
             camera.allowMSAA = !state.lowQuality;
+            camera.allowHDR = true;
             RenderSettings.fog = false;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             key = Lamp("Softbox",new Vector3(33,-32,0));
             edge = Lamp("Saum",new Vector3(21,143,0));
             fill = Lamp("Füllung",new Vector3(16,54,0));
+            top = Lamp("Haarlicht",new Vector3(58,168,0));
             key.shadows = state.lowQuality ? LightShadows.None : LightShadows.Soft;
+            key.shadowStrength = .72f;
+            key.shadowBias = .03f;
+            key.shadowNormalBias = .28f;
+            SetupPhotoVolume();
             LightScene();
             Stage();
             CreateBackdrop();
@@ -82,21 +108,154 @@ namespace DeadWorld
         }
         private void LightScene()
         {
-            key.color=light==2?new Color(.82f,.91f,1):new Color(1,.88f,.78f);
-            key.intensity=1.12f;
-            edge.color=light==1?new Color(1,.41f,.23f):new Color(.25f,.76f,1);
-            edge.intensity=2.24f;
-            fill.color=stage==0 && light==0?new Color(1,.31f,.53f):light==1?new Color(1,.6f,.46f):new Color(.58f,.72f,1);
-            fill.intensity=.46f;
+            // Foto-Look: warmes Hauptlicht, dezenter Saum statt Neon-Flut,
+            // Haarlicht von oben hinten trennt die Silhouette vom Hintergrund.
+            key.color=light==2?new Color(.86f,.93f,1):new Color(1,.90f,.80f);
+            key.intensity=Mathf.Lerp(1.55f,1.85f,realism);
+            edge.color=light==1?new Color(1,.48f,.30f):new Color(.35f,.80f,1);
+            edge.intensity=Mathf.Lerp(1.35f,.8f,realism)*(darkStyle==2?1.7f:1f);
+            fill.color=stage==0 && light==0?new Color(1,.55f,.68f):light==1?new Color(1,.66f,.52f):new Color(.62f,.75f,1);
+            fill.intensity=Mathf.Lerp(.52f,.65f,realism);
+            top.color=light==1?new Color(1,.78f,.60f):new Color(.92f,.97f,1);
+            top.intensity=Mathf.Lerp(.85f,1.05f,realism);
             camera.backgroundColor=light==1?new Color(.105f,.066f,.1f):new Color(.032f,.066f,.105f);
-            Color ambient=light==2?new Color(.44f,.56f,.68f):new Color(.43f,.45f,.55f);
+            Color ambient=light==2?new Color(.40f,.52f,.66f):new Color(.40f,.43f,.54f);
             RenderSettings.ambientMode=AmbientMode.Trilight;
             RenderSettings.ambientSkyColor=ambient;
             RenderSettings.ambientEquatorColor=ambient*.72f;
             RenderSettings.ambientGroundColor=ambient*.38f;
-            RenderSettings.ambientIntensity=.9f;
+            RenderSettings.ambientIntensity=Mathf.Lerp(.78f,.62f,realism);
+            RenderSettings.reflectionIntensity=1f;
         }
-        private Material Finish(Color c, float metal=0, float emission=0)
+
+        // Studio-Volume per Reflection (keine harte URP-Typ-Abhaengigkeit):
+        // Tiefenschaerfe auf den Char, dezente Farbgrade, Bloom, Vignette.
+        // Wirkt nur, solange das Studio existiert (Kind von room).
+        private void SetupPhotoVolume()
+        {
+            try
+            {
+                Type volumeType = Type.GetType(
+                    "UnityEngine.Rendering.Volume, Unity.RenderPipelines.Core.Runtime");
+                Type profileType = Type.GetType(
+                    "UnityEngine.Rendering.VolumeProfile, Unity.RenderPipelines.Core.Runtime");
+                if (volumeType == null || profileType == null) return;
+                var host = Child("Foto-Volume").gameObject;
+                photoVolume = host.AddComponent(volumeType);
+                var profile = ScriptableObject.CreateInstance(profileType);
+                profile.name = "AEGIS Studio Foto";
+                SetMember(photoVolume, "profile", profile);
+                SetMember(photoVolume, "isGlobal", true);
+                SetMember(photoVolume, "priority", 10f);
+                SetMember(photoVolume, "weight", 1f);
+                MethodInfo add = profileType.GetMethod("Add", new[] { typeof(Type), typeof(bool) });
+                if (add == null) return;
+                depthOfField = AddOverride(add, profile,
+                    "UnityEngine.Rendering.Universal.DepthOfField, Unity.RenderPipelines.Universal.Runtime");
+                if (depthOfField != null)
+                {
+                    SetVolumeValue(depthOfField, "mode", 1); // Bokeh
+                    SetVolumeValue(depthOfField, "focusDistance", 4f);
+                    SetVolumeValue(depthOfField, "aperture", 4f);
+                    SetVolumeValue(depthOfField, "focalLength", 65f);
+                    SetVolumeValue(depthOfField, "bladeCount", 7);
+                    dofFocus = depthOfField.GetType().GetField("focusDistance");
+                    dofAperture = depthOfField.GetType().GetField("aperture");
+                }
+                object color = AddOverride(add, profile,
+                    "UnityEngine.Rendering.Universal.ColorAdjustments, Unity.RenderPipelines.Universal.Runtime");
+                if (color != null)
+                {
+                    SetVolumeValue(color, "postExposure", .10f);
+                    SetVolumeValue(color, "contrast", 7f);
+                    SetVolumeValue(color, "saturation", 7f);
+                }
+                object bloom = AddOverride(add, profile,
+                    "UnityEngine.Rendering.Universal.Bloom, Unity.RenderPipelines.Universal.Runtime");
+                if (bloom != null)
+                {
+                    SetVolumeValue(bloom, "threshold", .82f);
+                    SetVolumeValue(bloom, "intensity", .28f);
+                    SetVolumeValue(bloom, "scatter", .6f);
+                }
+                object vignette = AddOverride(add, profile,
+                    "UnityEngine.Rendering.Universal.Vignette, Unity.RenderPipelines.Universal.Runtime");
+                if (vignette != null)
+                {
+                    SetVolumeValue(vignette, "intensity", .18f);
+                    SetVolumeValue(vignette, "smoothness", .5f);
+                }
+                // Post-Processing + SMAA an der Studiokamera einschalten.
+                Type camDataType = Type.GetType(
+                    "UnityEngine.Rendering.Universal.UniversalAdditionalCameraData, Unity.RenderPipelines.Universal.Runtime");
+                if (camDataType != null)
+                {
+                    Component camData = camera.gameObject.GetComponent(camDataType)
+                                        ?? camera.gameObject.AddComponent(camDataType);
+                    SetMember(camData, "renderPostProcessing", true);
+                    SetMember(camData, "antialiasing", 2); // SMAA
+                    SetMember(camData, "antialiasingQuality", 2);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[AEGIS] Studio-Foto-Volume nicht aktiv: " + e.Message);
+            }
+        }
+        private static object AddOverride(MethodInfo add, object profile, string typeName)
+        {
+            Type t = Type.GetType(typeName);
+            return t == null ? null : add.Invoke(profile, new object[] { t, true });
+        }
+        private static void SetMember(object target, string name, object value)
+        {
+            if (target == null) return;
+            Type t = target.GetType();
+            PropertyInfo prop = t.GetProperty(name);
+            if (prop != null && prop.CanWrite)
+            {
+                object v = prop.PropertyType.IsEnum
+                    ? Enum.ToObject(prop.PropertyType, value) : value;
+                prop.SetValue(target, v);
+                return;
+            }
+            FieldInfo field = t.GetField(name);
+            if (field != null)
+            {
+                object v = field.FieldType.IsEnum
+                    ? Enum.ToObject(field.FieldType, value) : value;
+                field.SetValue(target, v);
+            }
+        }
+        private static void SetVolumeValue(object component, string fieldName, object value)
+        {
+            FieldInfo field = component.GetType().GetField(fieldName);
+            object param = field?.GetValue(component);
+            if (param == null) return;
+            SetMember(param, "overrideState", true);
+            PropertyInfo valueProp = param.GetType().GetProperty("value");
+            if (valueProp != null && valueProp.CanWrite)
+            {
+                object v = valueProp.PropertyType.IsEnum
+                    ? Enum.ToObject(valueProp.PropertyType, value) : value;
+                valueProp.SetValue(param, v);
+            }
+        }
+        private void UpdatePhotoFocus(float distance)
+        {
+            if (depthOfField == null) return;
+            try
+            {
+                object focus = dofFocus?.GetValue(depthOfField);
+                if (focus != null) SetMember(focus, "value", Mathf.Max(.3f, distance));
+                object aperture = dofAperture?.GetValue(depthOfField);
+                // Portraet staerker unscharfer Hintergrund als Ganzkoerper.
+                if (aperture != null)
+                    SetMember(aperture, "value", (shot == 2 ? 2.4f : shot == 1 ? 3.4f : 5.6f) * Mathf.Lerp(1f,.65f,realism));
+            }
+            catch { /* Foto-Volume ist optional */ }
+        }
+        private Material Finish(Color c, float metal=0, float emission=0, float smooth=.46f)
         {
             Shader shader=GraphicsSettings.currentRenderPipeline
                 ? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")
@@ -104,8 +263,8 @@ namespace DeadWorld
             var mat=new Material(shader) {color=c};
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor",c);
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic",metal);
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness",.46f);
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness",.46f);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness",smooth);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness",smooth);
             if (emission>0) {mat.EnableKeyword("_EMISSION");mat.SetColor("_EmissionColor",c*emission);}
             paint.Add(mat);
             return mat;
@@ -138,8 +297,8 @@ namespace DeadWorld
         }
         private void Stage()
         {
-            Material graphite=Finish(new(.105f,.147f,.22f),.5f);
-            Material steel=Finish(new(.22f,.33f,.43f),.72f);
+            Material graphite=Finish(new(.105f,.147f,.22f),.5f,0,.58f);
+            Material steel=Finish(new(.22f,.33f,.43f),.72f,0,.7f);
             Material glow=Finish(new(.2f,.78f,.87f),.1f,1.35f);
             Material copper=Finish(new(.92f,.52f,.26f),.4f,.78f);
             Part(PrimitiveType.Cylinder,new(0,-.076f,0),new(2.36f,.076f,2.36f),graphite);
@@ -169,7 +328,11 @@ namespace DeadWorld
             skyline=panel.transform;
             skyline.SetParent(room.transform,false);
             var skylineMaterial=new Material(Resources.Load<Shader>("Aegis/Skyline"));
-            skylineMaterial.mainTexture=Resources.Load<Texture2D>("Aegis/Neon");
+            Texture2D neon=Resources.Load<Texture2D>("Aegis/Neon");
+            if (neon) { neon.anisoLevel=8; neon.filterMode=FilterMode.Trilinear; }
+            skylineMaterial.mainTexture=neon;
+            if (skylineMaterial.HasProperty("_Brightness"))
+                skylineMaterial.SetFloat("_Brightness",.8f);
             paint.Add(skylineMaterial);
             var surface=panel.GetComponent<MeshRenderer>();
             surface.sharedMaterial=skylineMaterial;
@@ -209,8 +372,91 @@ namespace DeadWorld
         {
             if(actor) {actor.SetActive(false); Object.Destroy(actor);}
             actor=Actors.Create(pivot,id,looks[id],tints[id],builds[id],muscle[id]);
+            CloneActorMaterials();
+            if (actor) actorBaseScale=actor.transform.localScale;
+            ApplyLook();
             player=actor?actor.GetComponentInChildren<Animation>():null;
             if(!Actors.Play(player,moves[move],true)) {move=0;Actors.Play(player,moves[move],true);}
+        }
+
+        private void CloneActorMaterials()
+        {
+            foreach (var m in actorMats) Object.Destroy(m);
+            actorMats.Clear(); actorBaseColors.Clear();
+            if (!actor) return;
+            var clones = new Dictionary<Material,Material>();
+            foreach (var renderer in actor.GetComponentsInChildren<Renderer>())
+            {
+                Material[] slots = renderer.sharedMaterials;
+                for (int i=0;i<slots.Length;i++)
+                {
+                    if (!slots[i]) continue;
+                    if (!clones.TryGetValue(slots[i], out Material clone))
+                    {
+                        clone = new Material(slots[i]);
+                        clones[slots[i]] = clone;
+                        actorMats.Add(clone);
+                        actorBaseColors.Add(clone.HasProperty("_BaseColor")
+                            ? clone.GetColor("_BaseColor") : clone.color);
+                    }
+                    slots[i] = clone;
+                }
+                renderer.sharedMaterials = slots;
+            }
+        }
+        private static void SetF(Material m,string prop,float v)
+        { if (m.HasProperty(prop)) m.SetFloat(prop,v); }
+        private void ApplyLook()
+        {
+            if (!actor) return;
+            // Proportionen nur dezent: realistischer = schmaler/hoeher.
+            // Echte Proportionen brauchen neue Modelle (docs/ANIME_HQ_DE.md).
+            actor.transform.localScale = new Vector3(
+                actorBaseScale.x*(1f-.035f*realism),
+                actorBaseScale.y*(1f+.02f*realism),
+                actorBaseScale.z*(1f-.035f*realism));
+            camera.fieldOfView = Mathf.Lerp(28f,23f,realism);
+            Color accent = CharAccents[Mathf.Clamp(id,0,CharAccents.Length-1)];
+            for (int i=0;i<actorMats.Count;i++)
+            {
+                Material m = actorMats[i];
+                Color baseColor = actorBaseColors[i];
+                float type = m.HasProperty("_SurfaceType") ? m.GetFloat("_SurfaceType") : 0;
+                bool skin = type > .5f && type < 1.5f;
+                bool hair = type > 1.5f && type < 2.5f;
+                bool eye = type > 3.5f && type < 4.5f;
+                // After-Dark-Varianten: Material/Farbe, keine Nacktheit.
+                // Vorhandene After-Dark-Modelle bleiben ueber die Outfit-
+                // Buttons ("After Dark") waehlbar, wo vorhanden.
+                Color c = baseColor;
+                if (darkStyle == 1 && !skin && !eye)
+                    c = Color.Lerp(baseColor, new Color(.03f,.04f,.06f), hair ? .35f : .78f);
+                else if (darkStyle == 2 && !skin && !eye)
+                    c = Color.Lerp(baseColor, new Color(.05f,.07f,.12f), hair ? .25f : .62f);
+                else if (darkStyle == 3 && !skin && !eye && !hair)
+                    c = Color.Lerp(baseColor, new Color(.30f,.06f,.11f), .55f);
+                m.color = c;
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+                // Realismus-Regler: weicheres Licht statt Cel-Stufen,
+                // mehr Wrap/SSS/Detail/Umgebung, weniger Rim.
+                SetF(m,"_CelBlend", Mathf.Lerp(.78f,.16f,realism));
+                SetF(m,"_Wrap", Mathf.Lerp(skin?.55f:.3f, skin?.85f:.55f, realism));
+                SetF(m,"_SssStrength", skin ? Mathf.Lerp(.65f,1.05f,realism) : 0);
+                SetF(m,"_DetailStrength", Mathf.Lerp(eye?0:.55f, eye?0:.9f, realism));
+                SetF(m,"_EnvStrength", Mathf.Lerp(.45f,.85f,realism));
+                SetF(m,"_RimStrength", darkStyle==2 ? .45f
+                    : Mathf.Lerp(hair?.30f:.18f, hair?.16f:.08f, realism));
+                if (m.HasProperty("_RimColor"))
+                    m.SetColor("_RimColor", darkStyle==2 ? accent : new Color(.45f,.75f,.85f));
+                if (m.HasProperty("_AccentColor")) m.SetColor("_AccentColor", accent);
+                SetF(m,"_AccentStrength", darkStyle==0 ? .18f : .3f);
+                SetF(m,"_EmissiveStrength", darkStyle==2 && !skin && !hair && !eye ? .14f : 0);
+                if (darkStyle == 1 && !skin && !hair && !eye)
+                { SetF(m,"_Smoothness",.62f); SetF(m,"_SurfaceType",5); }
+                if (darkStyle == 3 && !skin && !hair && !eye)
+                { SetF(m,"_Smoothness",.34f); SetF(m,"_SheenStrength",.6f); }
+            }
+            LightScene();
         }
         private void NextClip()
         {
@@ -239,6 +485,7 @@ namespace DeadWorld
             skyline.localPosition=new Vector3(0,eye.y,15);
             skyline.localScale=new Vector3(2*height,height,1);
             pivot.localRotation=Quaternion.Euler(0,180+angle,0);
+            UpdatePhotoFocus(distance);
         }
         private void ResetView(){shot=0;angle=14;spin=false;zoom=1;}
         public void Tick()
@@ -288,6 +535,17 @@ namespace DeadWorld
             if(Button(new Rect(W-383,14,100,40),"Foto")) hidden=true;
             if(Button(new Rect(W-276,14,110,40),"Zurück")) result=-1;
             if(Button(new Rect(W-159,14,136,40),"Ins Team",true)) result=1;
+            // Realismus + After Dark als eigene Leiste unter der Kopfzeile.
+            float barX = Tall ? 16 : W-388;
+            Panel(new Rect(barX,76,372,88),new Color(.018f,.047f,.079f,.89f));
+            Text(new Rect(barX+12,80,220,24),"ANIME  ↔  REALISTISCHER",14,Ice);
+            Text(new Rect(barX+300,80,60,24),Mathf.RoundToInt(realism*100)+" %",14,Ink,TextAnchor.MiddleCenter);
+            float newRealism = GUI.HorizontalSlider(new Rect(barX+12,108,348,20),realism,0,1);
+            if (Mathf.Abs(newRealism-realism) > .005f) { realism=newRealism; ApplyLook(); }
+            if (Button(new Rect(barX+12,128,220,32),"After Dark: "+DarkStyles[darkStyle],darkStyle>0))
+            { darkStyle=(darkStyle+1)%DarkStyles.Length; ApplyLook(); }
+            if (Button(new Rect(barX+240,128,120,32),realism>.5f?"Anime":"Realistisch"))
+            { realism=realism>.5f?0:.78f; ApplyLook(); }
             float y=Tall?H-404:Mathf.Max(110,H*.5f-210);
             float x=Tall?19:36;
             Panel(new Rect(x-12,y-8,292,276),new Color(.018f,.047f,.079f,.89f));
@@ -341,6 +599,7 @@ namespace DeadWorld
             room.SetActive(false);
             Object.Destroy(room);
             foreach(var mat in paint) Object.Destroy(mat);
+            foreach(var mat in actorMats) Object.Destroy(mat);
         }
     }
 }
