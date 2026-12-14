@@ -7,8 +7,9 @@ namespace AegisWorld
 {
     /// <summary>
     /// Sichtbare Waffen + Kampf-Effekte, komplett prozedural (keine externen Assets).
-    /// Waffen haengen an der Hand (Fallback: Brustanker), zeigen aber immer in Blickrichtung
-    /// der Figur, damit unbekannte Knochen-Achsen der FBX-Rigs nichts verdrehen.
+    /// Der Griff der Waffe sitzt an der Hand (Fallback: Brustanker). Ausrichtung in
+    /// Blickrichtung der Figur, damit unbekannte Knochen-Achsen der FBX-Rigs nichts
+    /// verdrehen; Trage-/Zielpose wird aus der Handhoehe abgeleitet (siehe WeaponTunings).
     /// Effekte sind gepoolt. Qualitaet: F9 schaltet Hoch/Niedrig/Aus (PlayerPrefs).
     /// </summary>
     public static class AegisCombatFx
@@ -26,6 +27,56 @@ namespace AegisWorld
             new Color(.58f,.73f,.51f), new Color(.81f,.55f,.62f), new Color(.40f,.48f,.32f),
             new Color(.33f,.39f,.32f), new Color(.45f,.46f,.35f)
         };
+
+        /// <summary>Feinjustierung der Waffenlage pro Char/Waffentyp (Patch v12).
+        /// Grip: lokaler Punkt der Waffe, der exakt in der Hand liegen muss
+        /// (Mitte des Griffstuecks aus BuildWeapon). HandOffset: Verschiebung des
+        /// Griffpunkts gegenueber dem Handknochen in Figurenachsen
+        /// (x = rechts, y = hoch, z = vor), Meter.
+        /// CarryPitch: Neigung der Muendung nach unten bei haengendem Arm
+        /// (Studio/Idle), AimPitch bei gehobener Hand (Kampf), Grad.
+        /// CarryYaw/AimYaw: seitliches Ausschwenken, Roll: Verkanten um die
+        /// Laufachse, Grad. AimHandHeight: Handhoehe ueber Boden (Meter, bei
+        /// Figurenhoehe ~1,7 m), ab der voll in Zielpose ueberblendet ist;
+        /// 0,30 m darunter beginnt die Ueberblendung.</summary>
+        internal struct WeaponTuning
+        {
+            public Vector3 Grip, HandOffset;
+            public float CarryPitch, AimPitch, CarryYaw, AimYaw, Roll, AimHandHeight;
+            public WeaponTuning(Vector3 grip, Vector3 handOffset, float carryPitch, float aimPitch,
+                                float carryYaw, float aimYaw, float roll, float aimHandHeight)
+            {
+                Grip = grip; HandOffset = handOffset;
+                CarryPitch = carryPitch; AimPitch = aimPitch;
+                CarryYaw = carryYaw; AimYaw = aimYaw; Roll = roll;
+                AimHandHeight = aimHandHeight;
+            }
+        }
+
+        // Reihenfolge wie WeaponNames: Viki, Sophia, Mara, Jonas, Alex, Lena, Erik, Tom.
+        // Kleine Korrekturen hier eintragen, nicht im Rig-Code (siehe docs/WAFFENLAGE_DE.md).
+        private static readonly WeaponTuning[] WeaponTunings =
+        {
+            // Viki: Sturmgewehr, Griff nah an der Hand, Muendung im Studio deutlich gesenkt
+            new WeaponTuning(new Vector3(0f,-.085f,.02f), new Vector3(.015f,-.01f,.03f), 60f, 2f, 10f, 0f, -6f, 1.24f),
+            // Sophia: Pistole + Sanitaetsgeraet, kurz, weniger Neigung
+            new WeaponTuning(new Vector3(0f,-.085f,.02f), new Vector3(.01f,0f,.025f), 34f, 0f, 8f, 0f, -4f, 1.20f),
+            // Mara: Scharfschuetzengewehr, lang -> staerkste Trage-Neigung, Muendung weg vom Boden
+            new WeaponTuning(new Vector3(0f,-.085f,.02f), new Vector3(.015f,-.01f,.03f), 66f, 1f, 10f, 0f, -6f, 1.26f),
+            // Jonas: Technik-Karabiner
+            new WeaponTuning(new Vector3(0f,-.085f,.02f), new Vector3(.015f,-.01f,.03f), 56f, 2f, 10f, 0f, -6f, 1.24f),
+            // Alex: schweres Gewehr + Armschild links, Schild soll nicht zu stark kippen
+            new WeaponTuning(new Vector3(0f,-.085f,.02f), new Vector3(.02f,-.01f,.03f), 46f, 2f, 8f, 0f, -4f, 1.24f),
+            // Lena: Kompaktkarabiner, kuerzer -> etwas flacher getragen
+            new WeaponTuning(new Vector3(0f,-.085f,.02f), new Vector3(.015f,-.01f,.03f), 52f, 2f, 10f, 0f, -6f, 1.22f),
+            // Erik: Spezial-MG, schwer -> steil getragen, kaum Roll
+            new WeaponTuning(new Vector3(0f,-.085f,.02f), new Vector3(.02f,-.015f,.03f), 62f, 3f, 9f, 0f, -3f, 1.26f),
+            // Tom: Großschild + Pistole, Schild bleibt fast senkrecht vor der Figur
+            new WeaponTuning(new Vector3(0f,-.085f,.02f), new Vector3(.01f,0f,.04f), 10f, 0f, 4f, 0f, 0f, 1.18f)
+        };
+
+        internal static WeaponTuning TuningFor(int charId) =>
+            WeaponTunings[Mathf.Clamp(charId, 0, WeaponTunings.Length - 1)];
 
         private static readonly Dictionary<int, Transform> Muzzles = new Dictionary<int, Transform>();
         private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
@@ -154,6 +205,11 @@ namespace AegisWorld
                                         "lowerarm02.L", "lowerArm6", "forearm.L");
                 rig.Facing = actor.transform.parent != null ? actor.transform.parent : actor.transform;
                 rig.Owner = actor.transform;
+                rig.CharId = charId;
+                // lowerarm/forearm ist kein echter Handknochen: Griff etwas Richtung
+                // Handgelenk schieben (wird im Rig als Offset angewendet).
+                rig.ForearmBone = rig.Hand && (rig.Hand.name.IndexOf("lowerarm", StringComparison.OrdinalIgnoreCase) >= 0
+                    || rig.Hand.name.IndexOf("forearm", StringComparison.OrdinalIgnoreCase) >= 0);
                 Transform muzzle = BuildWeapon(holder.transform, charId, Accents[charId]);
                 Muzzles[charId] = muzzle;
                 Debug.Log("[AEGIS] Waffe " + WeaponNames[charId] + " an Char " + charId +
@@ -328,25 +384,72 @@ namespace AegisWorld
         }
     }
 
-    /// <summary>Haelt die Waffe an der Hand, ausgerichtet in Blickrichtung der Figur.</summary>
+    /// <summary>Haelt den Waffengriff an der Hand, ausgerichtet in Blickrichtung
+    /// der Figur. Pose aus der Handhoehe: Arm haengt (Studio/Idle) -> Waffe wird
+    /// mit gesenkter Muendung getragen statt waagerecht zu schweben; Hand gehoben
+    /// (Kampf/Bereit-Animation) -> Waffe zeigt waagerecht nach vorn.
+    /// Alle Korrekturwerte stehen in AegisCombatFx.WeaponTunings.</summary>
     public sealed class AegisWeaponRig : MonoBehaviour
     {
         public Transform Hand, LeftHand, Facing, Owner;
+        public int CharId;
+        public bool ForearmBone;
+        private float aimBlend = -1f; // -1 = noch nicht gesetzt, erster Frame snappt
+
         private void LateUpdate()
         {
             if (!Owner) { Destroy(gameObject); return; }
+            var tuning = AegisCombatFx.TuningFor(CharId);
             Vector3 forward = Facing ? Facing.forward : Vector3.forward;
             forward.y = 0f;
             if (forward.sqrMagnitude < .001f) forward = Vector3.forward;
             forward.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, forward);
-            Vector3 anchor = Owner.position + Vector3.up * 1.22f + right * .24f + forward * .34f;
-            Vector3 pos = Hand ? Vector3.Lerp(Hand.position, anchor, .45f) : anchor;
-            transform.position = pos;
-            transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+
+            // Zielpose-Anteil aus der Handhoehe: haengender Arm ~0,80 m, Kampf ~1,30 m.
+            float targetBlend;
+            Vector3 gripWorld;
+            if (Hand)
+            {
+                float handHeight = Hand.position.y - Owner.position.y;
+                targetBlend = Mathf.SmoothStep(0f, 1f,
+                    Mathf.InverseLerp(tuning.AimHandHeight - .30f, tuning.AimHandHeight, handHeight));
+                Vector3 offset = tuning.HandOffset;
+                // Unterarmknochen sitzt vor dem Handgelenk: Griff ein Stueck
+                // abwaerts/vorwaerts in die eigentliche Hand legen.
+                if (ForearmBone) offset += new Vector3(0f, -.055f, .02f);
+                gripWorld = Hand.position + right * offset.x + Vector3.up * offset.y + forward * offset.z;
+                // Sicherheitsnetz gegen Animations-Ausreisser: Griff bleibt in
+                // Reichweite des Koerpers statt weit daneben zu schweben.
+                Vector3 fromOwner = gripWorld - Owner.position;
+                fromOwner.y = 0f;
+                if (fromOwner.magnitude > .58f)
+                {
+                    Vector3 clamped = Owner.position + fromOwner.normalized * .58f;
+                    gripWorld = new Vector3(clamped.x, gripWorld.y, clamped.z);
+                }
+            }
+            else
+            {
+                targetBlend = 1f;
+                gripWorld = Owner.position + Vector3.up * 1.16f + right * .24f + forward * .30f;
+            }
+
+            // Ueberblendung glaetten, damit die Waffe nicht pro Frame zittert.
+            aimBlend = aimBlend < 0f ? targetBlend
+                : Mathf.Lerp(aimBlend, targetBlend, 1f - Mathf.Exp(-10f * Time.deltaTime));
+            float pitch = Mathf.Lerp(tuning.CarryPitch, tuning.AimPitch, aimBlend);
+            float yaw = Mathf.Lerp(tuning.CarryYaw, tuning.AimYaw, aimBlend);
+            Quaternion rotation = Quaternion.LookRotation(forward, Vector3.up)
+                                  * Quaternion.Euler(pitch, yaw, tuning.Roll);
+
             float parentScale = Owner.lossyScale.x;
             float s = parentScale > .001f ? 1f / parentScale : 1f;
             transform.localScale = Vector3.one * s;
+            transform.rotation = rotation;
+            // Ursprung so setzen, dass der Griffpunkt exakt an der Hand liegt.
+            float worldScale = Mathf.Max(.001f, transform.lossyScale.x);
+            transform.position = gripWorld - rotation * (tuning.Grip * worldScale);
         }
     }
 
