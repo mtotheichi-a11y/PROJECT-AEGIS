@@ -19,7 +19,7 @@ Material:
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
-  m_LockedProperties: 
+  m_LockedProperties:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
@@ -58,3 +58,4 @@ Material:
     - _ShadowTint: {r: 0.45, g: 0.52, b: 0.68, a: 1}
     - _RimColor: {r: 0.546, g: 0.785, b: 0.656, a: 1}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1
