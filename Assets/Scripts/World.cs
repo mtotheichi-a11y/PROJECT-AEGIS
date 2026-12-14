@@ -37,16 +37,16 @@ namespace DeadWorld
             Camera.farClipPlane = 105;
             Player = new GameObject("Einsatzfigur").transform;
             Player.SetParent(Root);
-            sun = Illuminate("Abendsonne", new Vector3(43, -28), new Color(1f, .82f, .64f), 1.25f);
+            sun = Illuminate("Abendsonne", new Vector3(43, -28), new Color(1f, .88f, .72f), 1.55f);
             sun.shadows = LightShadows.Soft;
-            rim = Illuminate("Konturlicht", new Vector3(27, 154), new Color(.54f, .75f, 1f), .7f);
+            rim = Illuminate("Konturlicht", new Vector3(27, 154), new Color(.54f, .75f, 1f), .38f);
             Build();
         }
 
         private void Build()
         {
-            Box(new(0,-.22f,12), new(90,.42f,100), new(.15f,.18f,.21f));
-            Box(new(0,-.09f,14), new(11,.16f,52), new(.21f,.24f,.27f));
+            Box(new(0,-.22f,12), new(90,.42f,100), new(.28f,.32f,.36f));
+            Box(new(0,-.09f,14), new(11,.16f,52), new(.34f,.38f,.42f));
             for (int i = 0; i < 13; i++)
                 Box(new(0,.01f,4 + i * 2.8f), new(.085f,.014f,1.08f), new(.72f,.60f,.37f));
             var random = new System.Random(143);
@@ -77,19 +77,20 @@ namespace DeadWorld
 
         public void SetWeather(int weather, bool low)
         {
-            Color ambient = weather == 0 ? new Color(.40f,.48f,.56f) : new Color(.43f,.48f,.54f);
+            weather = Mathf.Clamp(weather, 0, 2);
+            Color ambient = weather == 0 ? new Color(.58f,.65f,.72f) : new Color(.60f,.65f,.70f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = ambient;
             RenderSettings.ambientEquatorColor = ambient * .72f;
             RenderSettings.ambientGroundColor = ambient * .4f;
-            RenderSettings.ambientIntensity = .9f;
+            RenderSettings.ambientIntensity = 1.15f;
             Color sky = weather == 0 ? new(.37f,.46f,.55f) : weather == 1 ? new(.24f,.31f,.38f) : new(.51f,.56f,.60f);
             Camera.backgroundColor = sky;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = sky;
-            RenderSettings.fogDensity = new[] { .012f, .026f, .064f }[weather];
-            sun.intensity = weather == 0 ? 1.25f : .65f;
+            RenderSettings.fogDensity = new[] { .007f, .016f, .040f }[weather];
+            sun.intensity = weather == 0 ? 1.55f : .95f;
             rim.enabled = !low;
             sun.shadows = low ? LightShadows.None : LightShadows.Soft;
 #if !UNITY_7000_0_OR_NEWER
@@ -194,7 +195,7 @@ namespace DeadWorld
                 Shader shader = Shader.Find(shaderName) ?? Shader.Find("Standard");
                 material = new Material(shader) { color = tint };
                 if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
-                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .23f);
+                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .18f);
                 if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .23f);
                 materials.Add(tint, material);
             }

@@ -8,7 +8,7 @@ Shader "AEGIS/CharacterCelBuiltIn"
         _AccentColor ("Accent Color", Color) = (0.42,0.78,0.85,1)
         _ShadowTint ("Shadow Tint", Color) = (0.45,0.52,0.68,1)
         _RimColor ("Rim Color", Color) = (0.35,0.9,0.95,1)
-        _RimStrength ("Rim Strength", Range(0,2)) = 0.7
+        _RimStrength ("Rim Strength", Range(0,2)) = 0.32
         _Smoothness ("Smoothness", Range(0,1)) = 0.35
         _Cutoff ("Alpha Cutoff", Range(0,1)) = 0.5
     }

@@ -2,8 +2,8 @@ Shader "AEGIS/OutlineURP"
 {
     Properties
     {
-        _OutlineColor ("Outline Color", Color) = (0.05,0.07,0.1,1)
-        _OutlineWidth ("Outline Width (m)", Range(0,0.02)) = 0.0035
+        _OutlineColor ("Outline Color", Color) = (0.16,0.20,0.24,1)
+        _OutlineWidth ("Outline Width (m)", Range(0,0.02)) = 0.0016
         _BaseMap ("Alpha Source (optional)", 2D) = "white" {}
         _AlphaClip ("Alpha Clip", Float) = 0
         _Cutoff ("Alpha Cutoff", Range(0,1)) = 0.5

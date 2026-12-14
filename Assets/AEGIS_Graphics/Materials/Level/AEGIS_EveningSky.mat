@@ -19,7 +19,8 @@ Material:
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
-  m_LockedProperties:
+  m_LockedProperties: []
+  m_AllowLocking: 1
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs: []
@@ -33,4 +34,3 @@ Material:
     - _SunColor: {r: 1, g: 0.6, b: 0.3, a: 1}
     - _SunDirection: {r: -0.5, g: 0.25, b: -0.8, a: 0}
   m_BuildTextureStacks: []
-  m_AllowLocking: 1

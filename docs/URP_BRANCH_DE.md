@@ -87,3 +87,19 @@ Grafik-Basis von Built-in auf URP um. `main` bleibt unverändert (Rollback).
 
 `git checkout main` — dort ist der unveränderte Built-in-Stand 8.9.6
 plus Grafikpaket. Nichts auf `main` wurde für diesen Branch angefasst.
+
+## Play-Test-Fix (Stützpunkt leer / überzeichnet / IndexOutOfRange)
+
+- Ursache leerer Stützpunkt: Laufbereich ist z -7 bis -2,9, Dekoration stand
+  erst ab z 10 hinter den grauen Blöcken. Gebäude/Fahrzeuge stehen jetzt
+  sichtbar an der Straße (z -3,5 bis 21), Laufbereich bleibt frei.
+- Spawner findet Wurzeln auch inaktiv (GameObject.Find findet keine
+  inaktiven Objekte), Namensvarianten, Fehler werden geloggt statt still
+  abzubrechen. Erfolg steht in der Console: „Stützpunkt dekoriert“.
+- Index-Zugriffe gehärtet (Actors id/look/tint, Palette linear, World
+  weather, CharacterMaterials, Defense, Campaign). Bleibt ein
+  IndexOutOfRangeException, bitte Console-Fehler anklicken und den
+  kompletten Stacktrace als Screenshot schicken.
+- Weniger überzeichnet/dunkel: Outline 0,0016 m und heller, Rim/Accent/
+  Glow zurück, Ambient/Sonne/Exposure hoch, Kontrast/Sättigung/Bloom/
+  Vignette runter, Boden/Straße heller.

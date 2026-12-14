@@ -56,8 +56,8 @@ namespace DeadWorld
         private float MaxHealth => 100 + state.Fortification + state.ExtraHP + (state.levels[2]-1)*10 + (state.RoleIndex == 4 ? 20 : 0);
 
         private readonly float[] recovery=new float[8];
-        public float Remaining(int i)=>recovery[i];
-        public bool Ready(int i)=>!paused && recovery[i]<=0 && (i!=5||CanHeal) && (i!=1||enemies.Count>0);
+        public float Remaining(int i)=>i>=0&&i<recovery.Length?recovery[i]:0;
+        public bool Ready(int i)=>i>=0&&i<recovery.Length&&!paused && recovery[i]<=0 && (i!=5||CanHeal) && (i!=1||enemies.Count>0);
         public bool Use(int i)
         {
             if(!Ready(i))return false;

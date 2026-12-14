@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace AegisWorld
@@ -17,17 +18,39 @@ namespace AegisWorld
             timer -= Time.deltaTime;
             if (timer > 0) return;
             timer = .5f;
+            // GameObject.Find findet keine inaktiven Wurzeln (Welt startet deaktiviert):
+            // deshalb alle Transforms inkl. inaktiver durchsuchen, Namensvarianten erlauben.
             if (!worldDone)
             {
-                var root = GameObject.Find("Stützpunkt Nord");
-                if (root) { DecorateWorld(root.transform); worldDone = true; }
+                var root = FindRoot("Stützpunkt Nord", "Stuetzpunkt Nord", "Stützpunkt", "World");
+                if (root && root.gameObject.activeInHierarchy)
+                {
+                    try { DecorateWorld(root); worldDone = true; Debug.Log("[AEGIS] Stützpunkt dekoriert: Gebäude und Fahrzeuge sichtbar platziert."); }
+                    catch (Exception ex) { worldDone = true; Debug.LogError("[AEGIS] Dekoration Stützpunkt fehlgeschlagen: " + ex); }
+                }
             }
             if (!hqDone)
             {
-                var root = GameObject.Find("Gefechtsstand Nord");
-                if (root) { DecorateHeadquarters(root.transform); hqDone = true; }
+                var root = FindRoot("Gefechtsstand Nord", "Gefechtsstand", "Headquarters");
+                if (root && root.gameObject.activeInHierarchy)
+                {
+                    try { DecorateHeadquarters(root); hqDone = true; }
+                    catch (Exception ex) { hqDone = true; Debug.LogError("[AEGIS] Dekoration Gefechtsstand fehlgeschlagen: " + ex); }
+                }
             }
             if (worldDone && hqDone) enabled = false;
+        }
+
+        private static Transform FindRoot(params string[] names)
+        {
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (t == null || t.hideFlags != HideFlags.None) continue;
+                if (!t.gameObject.scene.IsValid()) continue;
+                foreach (string n in names)
+                    if (string.Equals(t.name, n, StringComparison.OrdinalIgnoreCase)) return t;
+            }
+            return null;
         }
 
         public static void DecorateWorld(Transform root)
@@ -36,28 +59,28 @@ namespace AegisWorld
             var t = new GameObject("AEGIS Gebäude und Fahrzeuge").transform;
             t.SetParent(root, false);
 
-            // Gebäude beidseitig der Straße, hinter den bestehenden Blöcken gestaffelt
-            AegisBuildings.Headquarters(t, new Vector3(-13.5f, 0, 16f), 90);
-            AegisBuildings.Barracks(t, new Vector3(13.5f, 0, 10f), -90);
-            AegisBuildings.Hangar(t, new Vector3(14.5f, 0, 24f), -90);
-            AegisBuildings.Barracks(t, new Vector3(-13.5f, 0, 30f), 90);
-            AegisBuildings.WatchTower(t, new Vector3(-8.6f, 0, 2.5f), 25);
-            AegisBuildings.WatchTower(t, new Vector3(8.6f, 0, 38f), -155);
-            AegisBuildings.WallWithGate(t, new Vector3(0, 0, 44f), 0, 20f);
+            // Sichtbar aus der Laufkamera (Spieler z -7..-2,9, Blick +z):
+            // Gebäude nah an der Straße statt erst hinter den grauen Blöcken ab z 16.
+            AegisBuildings.Headquarters(t, new Vector3(-11.5f, 0, 6f), 90);
+            AegisBuildings.Barracks(t, new Vector3(11.5f, 0, 2f), -90);
+            AegisBuildings.Hangar(t, new Vector3(12.5f, 0, 13f), -90);
+            AegisBuildings.Barracks(t, new Vector3(-11.5f, 0, 16f), 90);
+            AegisBuildings.WatchTower(t, new Vector3(-8.2f, 0, -3.5f), 25);
+            AegisBuildings.WatchTower(t, new Vector3(8.2f, 0, 9f), -155);
+            AegisBuildings.WallWithGate(t, new Vector3(0, 0, 21f), 0, 20f);
 
-            // Straßenlampen entlang der Fahrbahn
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 5; i++)
             {
-                float z = 4f + i * 7.5f;
+                float z = -4f + i * 5.5f;
                 AegisBuildings.StreetLamp(t, new Vector3(-6.1f, 0, z), 90);
-                AegisBuildings.StreetLamp(t, new Vector3(6.1f, 0, z + 3.7f), -90);
+                AegisBuildings.StreetLamp(t, new Vector3(6.1f, 0, z + 2.7f), -90);
             }
 
-            // Fahrzeuge geparkt am Rand, Fahrbahn bleibt frei
-            AegisVehicles.Truck(t, new Vector3(-4.4f, 0, 20f), 180);
-            AegisVehicles.Humvee(t, new Vector3(4.4f, 0, 14f), 0);
-            AegisVehicles.Humvee(t, new Vector3(4.4f, 0, 27f), 180);
-            AegisVehicles.Apc(t, new Vector3(-4.3f, 0, 35f), 0);
+            // Fahrzeuge sichtbar am Straßenrand, Laufbereich (x -7,7..7,7 / z -7..-2,9) bleibt frei
+            AegisVehicles.Humvee(t, new Vector3(4.6f, 0, 1.5f), 0);
+            AegisVehicles.Truck(t, new Vector3(-4.6f, 0, 7f), 180);
+            AegisVehicles.Apc(t, new Vector3(4.5f, 0, 12f), 0);
+            AegisVehicles.Humvee(t, new Vector3(-4.6f, 0, -1f), 180);
         }
 
         public static void DecorateHeadquarters(Transform root)

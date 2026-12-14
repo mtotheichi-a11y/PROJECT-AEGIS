@@ -41,7 +41,7 @@ namespace DeadWorld
                     ? Shader.Find("AEGIS/CharacterCelURP") ?? Shader.Find("Universal Render Pipeline/Lit")
                     : Shader.Find("Standard");
                 if (!shader) return;
-                foreach (Surface surface in surfaces)
+                foreach (Surface surface in surfaces ?? Array.Empty<Surface>())
                     palette[Key(surface.name)] = Build(shader, surface, folder);
             }
 
@@ -56,7 +56,7 @@ namespace DeadWorld
         }
 
         private static string Key(string value) =>
-            new string(value.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+            new string((value ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
         private static Material Build(Shader shader, Surface surface, string folder)
         {
@@ -68,7 +68,7 @@ namespace DeadWorld
                 if (painted) shader = painted;
             }
             var material = new Material(shader) { name = surface.name };
-            if (surface.tint?.Length == 4)
+            if (surface.tint != null && surface.tint.Length >= 4)
             {
                 Color tint = new Color(surface.tint[0], surface.tint[1], surface.tint[2], surface.tint[3]);
                 material.color = tint;
@@ -79,13 +79,13 @@ namespace DeadWorld
                 Texture2D tex = Resources.Load<Texture2D>(folder + surface.texture);
                 material.mainTexture = tex;
                 if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", tex);
-                if (surface.scale?.Length == 2)
+                if (surface.scale != null && surface.scale.Length >= 2)
                 {
                     Vector2 scale = new Vector2(surface.scale[0], surface.scale[1]);
                     material.mainTextureScale = scale;
                     if (material.HasProperty("_BaseMap")) material.SetTextureScale("_BaseMap", scale);
                 }
-                if (surface.offset?.Length == 2)
+                if (surface.offset != null && surface.offset.Length >= 2)
                 {
                     Vector2 offset = new Vector2(surface.offset[0], surface.offset[1]);
                     material.mainTextureOffset = offset;

@@ -83,7 +83,7 @@ namespace DeadWorld
             return Places[index] + " erkundet. Vorräte geborgen.";
         }
 
-        public string UpgradeStation(int station) => Upgrade(levels, station, levels[station] * 25, 10);
+        public string UpgradeStation(int station) => station<0||station>=levels.Length ? "Station unbekannt." : Upgrade(levels, station, levels[station] * 25, 10);
         public string UpgradeGear() => Upgrade(gear, active, 35 + gear[active] * 25, 8);
 
         private string Upgrade(int[] track, int index, int cost, int limit)

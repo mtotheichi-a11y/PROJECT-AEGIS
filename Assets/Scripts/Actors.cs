@@ -16,7 +16,7 @@ namespace DeadWorld
         [Serializable] private class Palette { public Surface[] materials = null; }
         private static readonly Dictionary<string,Dictionary<string,Material>> Cache = new();
         private static readonly CharacterMaterials Original = new();
-        public static string Key(int id) => Campaign.Team[id].ToLowerInvariant();
+        public static string Key(int id) => Campaign.Team[Mathf.Clamp(id,0,Campaign.Team.Length-1)].ToLowerInvariant();
         public static bool Available(int id, int look) => look switch {
             0 => true, 1 => Campaign.HasNight(id), 2 => id < 5,
             3 => Resources.Load<GameObject>("AvatarOverrides/" + Key(id)) != null, _ => false
@@ -47,6 +47,9 @@ namespace DeadWorld
 
         public static GameObject Create(Transform pivot, int id, int look, int tint, int width, int muscle)
         {
+            id = Mathf.Clamp(id, 0, Campaign.Team.Length - 1);
+            look = Mathf.Clamp(look, 0, Outfits.Length - 1);
+            tint = Mathf.Clamp(tint, 0, Colors.Length - 1);
             if (!Available(id, look)) look = 0;
             GameObject prefab = Resources.Load<GameObject>(Path(id, look));
             if (!prefab && look != 0) return Create(pivot,id,0,tint,width,muscle);
@@ -141,13 +144,15 @@ namespace DeadWorld
                 var skinMap = Resources.Load<Texture2D>(path.Replace("_night","")+"_dermis");
                 var palette = JsonUtility.FromJson<Palette>(source.text).materials;
                 map = new Dictionary<string,Material>();
-                foreach (var s in palette)
+                foreach (var s in palette ?? Array.Empty<Surface>())
                 {
                     string name = Id(s.name);
                     bool trim = name == "velvet" || name == "uniformpiping" || name == "crystal";
                     bool skin = name == "skin" || (skinMap && name=="lips");
-                    var rgb = skin ? palette.First(x=>x.name=="Skin").linear : s.linear;
-                    var color = new Color(rgb[0],rgb[1],rgb[2]).gamma;
+                    var skinSurface = palette.FirstOrDefault(x=>x.name=="Skin");
+                    var rgb = skin && skinSurface != null ? skinSurface.linear : s.linear;
+                    var color = rgb != null && rgb.Length >= 3 ? new Color(rgb[0],rgb[1],rgb[2]).gamma : Color.white;
+                    color = Color.Lerp(color, Color.white, .18f); // weniger hart/überzeichnet
                     if (trim && tint > 0) color = Colors[tint];
                     var mat = new Material(shader) {name=s.name,color=color};
                     void SetF(string prop,float v){ if(mat.HasProperty(prop)) mat.SetFloat(prop,v); }
@@ -169,13 +174,14 @@ namespace DeadWorld
                     SetF("_Face",skin && skinMap ? 1:0);
                     SetF("_Skin",skin ? 1:0);
                     SetF("_Hair",name=="hair" ? 1:0);
-                    SetF("_Glow",glow ? .65f : 0);
-                    SetF("_EmissiveStrength",glow ? .65f : 0);
+                    SetF("_Glow",glow ? .32f : 0);
+                    SetF("_EmissiveStrength",glow ? .32f : 0);
                     SetF("_Alloy",alloy ? 1 : 0);
                     SetF("_Metallic",alloy ? .85f : 0);
                     SetF("_SurfaceType",skin ? 1 : name=="hair" ? 2 : alloy ? 3 : 0);
                     if (trim && tint > 0 && mat.HasProperty("_AccentColor"))
-                    { mat.SetColor("_AccentColor",Colors[tint]); SetF("_AccentStrength",.8f); }
+                    { mat.SetColor("_AccentColor",Colors[Mathf.Clamp(tint,0,Colors.Length-1)]); SetF("_AccentStrength",.38f); }
+                    SetF("_RimStrength",.32f); SetF("_ShadowStrength",.45f);
                     map[name] = mat;
                 }
                 Cache.Add(key,map);

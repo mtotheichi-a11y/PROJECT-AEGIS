@@ -9,13 +9,13 @@ Shader "AEGIS/CharacterCelURP"
         _MaskMap ("Mask (R=Accent G=Smooth B=Emissive A=AO)", 2D) = "black" {}
         _UseMask ("Use Mask Map", Float) = 0
         _AccentColor ("Accent Color", Color) = (0.42,0.78,0.85,1)
-        _AccentStrength ("Accent Strength", Range(0,2)) = 0.6
+        _AccentStrength ("Accent Strength", Range(0,2)) = 0.35
         [Enum(Stoff,0,Haut,1,Haar,2,Ruestung,3)] _SurfaceType ("Surface Type", Float) = 0
         _CelSteps ("Cel Steps (2-3)", Range(2,3)) = 3
         _ShadowTint ("Shadow Tint", Color) = (0.45,0.52,0.68,1)
         _ShadowStrength ("Shadow Strength", Range(0,1)) = 0.55
         _RimColor ("Rim Color", Color) = (0.35,0.9,0.95,1)
-        _RimStrength ("Rim Strength", Range(0,2)) = 0.7
+        _RimStrength ("Rim Strength", Range(0,2)) = 0.32
         _RimPower ("Rim Power", Range(1,8)) = 3
         _Smoothness ("Smoothness", Range(0,1)) = 0.35
         _Metallic ("Metallic", Range(0,1)) = 0
