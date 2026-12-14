@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 28
+  productGUID: 5eb5e39539b84bc48ba079823c96a592
+  companyName: DefaultCompany
+  productName: AEGIS Unity Studio
+  bundleVersion: 8.9.6
+  m_MTRendering: 1
+  mobileMTRendering:
+    Android: 1
+  activeInputHandler: 0

@@ -1,0 +1,345 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+namespace DeadWorld
+{
+    // One session holds a working copy. Leaving via Esc never writes the campaign.
+    internal sealed class Studio : IDisposable
+    {
+        private readonly Campaign state;
+        private readonly int[] looks, tints, builds, muscle;
+        private readonly GameObject room = new("AEGIS · Atelier");
+        private readonly Transform pivot;
+        private Transform atelier, skyline, local;
+        private int stage;
+        private readonly Camera camera;
+        private readonly Light key, edge, fill;
+        private readonly List<Material> paint = new();
+        private readonly Texture2D[] photos = new Texture2D[8];
+        private readonly string[] shots = {"Ganzkörper","Halbnah","Porträt"};
+        private readonly string[] lights = {"Aurora","Abend","Eis"};
+        private readonly string[] moves = {"Atmung","Showtime","Patrouille","Sprint","Bereit","Deckung","Seitgang","Mimik"};
+        private static readonly Color Ink = new(.933f,.966f,1);
+        private static readonly Color Ice = new(.51f,.94f,.91f);
+        private static readonly Color Tint = new(.054f,.109f,.155f,.94f);
+        private int id, shot, light, move;
+        private float angle = 14, zoom = 1, startX;
+        private bool spin, drag, hidden;
+        private GameObject actor;
+        private Animation player;
+        private GUIStyle label;
+        private float W,H;
+        private bool Tall => Screen.height > Screen.width;
+        private float Factor => Tall ? Screen.width/640f : Mathf.Min(Screen.width/1250f, Screen.height/700f);
+
+        public Studio(Campaign campaign)
+        {
+            state = campaign;
+            looks = (int[])state.looks.Clone();
+            tints = (int[])state.accents.Clone();
+            builds = (int[])state.builds.Clone();
+            muscle = (int[])state.muscle.Clone();
+            id = state.active;
+            for (int i=0;i<photos.Length;i++)
+                photos[i]=Resources.Load<Texture2D>("Portraits/"+Actors.Key(i));
+            pivot = Child("Drehteller");
+            camera = Child("Atelierkamera").gameObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.nearClipPlane = .05f;
+            camera.farClipPlane = 32;
+            camera.fieldOfView = 28;
+            camera.allowMSAA = !state.lowQuality;
+            RenderSettings.fog = false;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            key = Lamp("Softbox",new Vector3(33,-32,0));
+            edge = Lamp("Saum",new Vector3(21,143,0));
+            fill = Lamp("Füllung",new Vector3(16,54,0));
+            key.shadows = state.lowQuality ? LightShadows.None : LightShadows.Soft;
+            LightScene();
+            Stage();
+            CreateBackdrop();
+            Choose(id);
+            Frame(true);
+        }
+
+        private Transform Child(string name)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(room.transform,false);
+            return t;
+        }
+        private Light Lamp(string name,Vector3 r)
+        {
+            var lamp=Child(name).gameObject.AddComponent<Light>();
+            lamp.type=LightType.Directional;
+            lamp.transform.localRotation=Quaternion.Euler(r);
+            return lamp;
+        }
+        private void LightScene()
+        {
+            key.color=light==2?new Color(.82f,.91f,1):new Color(1,.88f,.78f);
+            key.intensity=1.12f;
+            edge.color=light==1?new Color(1,.41f,.23f):new Color(.25f,.76f,1);
+            edge.intensity=2.24f;
+            fill.color=stage==0 && light==0?new Color(1,.31f,.53f):light==1?new Color(1,.6f,.46f):new Color(.58f,.72f,1);
+            fill.intensity=.46f;
+            camera.backgroundColor=light==1?new Color(.105f,.066f,.1f):new Color(.032f,.066f,.105f);
+            RenderSettings.ambientLight=light==2?new Color(.44f,.56f,.68f):new Color(.43f,.45f,.55f);
+        }
+        private Material Finish(Color c, float metal=0, float emission=0)
+        {
+            var mat=new Material(Shader.Find("Standard")) {color=c};
+            mat.SetFloat("_Metallic",metal);
+            mat.SetFloat("_Glossiness",.46f);
+            if (emission>0) {mat.EnableKeyword("_EMISSION");mat.SetColor("_EmissionColor",c*emission);}
+            paint.Add(mat);
+            return mat;
+        }
+        private void Part(PrimitiveType kind,Vector3 p,Vector3 size,Material finish,float tilt=0)
+        {
+            var part=GameObject.CreatePrimitive(kind);
+            part.transform.SetParent(atelier ? atelier : room.transform,false);
+            part.transform.localPosition=p;
+            part.transform.localScale=size;
+            part.transform.localRotation=Quaternion.Euler(0,0,tilt);
+            Object.Destroy(part.GetComponent<Collider>());
+            part.GetComponent<Renderer>().sharedMaterial=finish;
+        }
+        private void Hoop(float radius,float y,float depth,Material mat,float width,bool flat)
+        {
+            var ring=Child("Lichtring").gameObject.AddComponent<LineRenderer>();
+            if (atelier) ring.transform.SetParent(atelier,false);
+            ring.sharedMaterial=mat;
+            ring.shadowCastingMode=ShadowCastingMode.Off;
+            ring.useWorldSpace=false;
+            ring.startWidth=ring.endWidth=width;
+            ring.loop=true;
+            ring.positionCount=144;
+            for(int i=0;i<144;i++)
+            {
+                float a=i*Mathf.PI/72, q=radius*Mathf.Sin(a);
+                ring.SetPosition(i,new(radius*Mathf.Cos(a),flat?y:y+q,flat?q:depth));
+            }
+        }
+        private void Stage()
+        {
+            Material graphite=Finish(new(.105f,.147f,.22f),.5f);
+            Material steel=Finish(new(.22f,.33f,.43f),.72f);
+            Material glow=Finish(new(.2f,.78f,.87f),.1f,1.35f);
+            Material copper=Finish(new(.92f,.52f,.26f),.4f,.78f);
+            Part(PrimitiveType.Cylinder,new(0,-.076f,0),new(2.36f,.076f,2.36f),graphite);
+            Part(PrimitiveType.Cylinder,new(0,-.22f,0),new(18,.065f,18),steel);
+            Hoop(1.09f,.003f,0,glow,.008f,true);
+            Hoop(.96f,.003f,0,steel,.016f,true);
+            atelier=Child("Atelier");
+            Hoop(1.18f,1.21f,1.34f,steel,.056f,false);
+            Hoop(1.12f,1.21f,1.31f,glow,.009f,false);
+            for (int s=-1;s<=1;s+=2)
+            {
+                for (int i=0;i<5;i++)
+                {
+                    float x=s*(1.68f+.48f*i);
+                    Part(PrimitiveType.Cube,new(x,1.6f,2.3f),new(.43f,4.7f,.42f),graphite,-s*13);
+                    Part(PrimitiveType.Cube,new(x-s*.2f,1.6f,2.06f),new(.013f,4.45f,.014f),i==0?glow:steel,-s*13);
+                }
+                for(int i=0;i<8;i++)
+                    Part(PrimitiveType.Cube,new(s*(1.63f+.066f*i),.38f,1.3f),new(.033f,.066f,.015f),copper,-28);
+            }
+        }
+
+        private void CreateBackdrop()
+        {
+            var panel=GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.Destroy(panel.GetComponent<Collider>());
+            skyline=panel.transform;
+            skyline.SetParent(room.transform,false);
+            var skylineMaterial=new Material(Resources.Load<Shader>("Aegis/Skyline"));
+            skylineMaterial.mainTexture=Resources.Load<Texture2D>("Aegis/Neon");
+            paint.Add(skylineMaterial);
+            var surface=panel.GetComponent<MeshRenderer>();
+            surface.sharedMaterial=skylineMaterial;
+            surface.shadowCastingMode=ShadowCastingMode.Off;
+            atelier.gameObject.SetActive(false);
+
+            GameObject prefab=Resources.Load<GameObject>("Kulisse/Studio");
+            if (!prefab) return;
+            local=Child("Eigene Kulisse");
+            Object.Instantiate(prefab,local,false);
+            var renderers=local.GetComponentsInChildren<MeshRenderer>();
+            if (renderers.Length==0) {local.gameObject.SetActive(false);local=null;return;}
+            Bounds b=renderers[0].bounds;
+            foreach(var r in renderers) b.Encapsulate(r.bounds);
+            float s=11/Mathf.Max(.01f,Mathf.Max(b.size.x,b.size.z));
+            local.localScale=Vector3.one*s;
+            local.localPosition=new Vector3(-b.center.x*s,1.2f-b.center.y*s,1.55f-b.min.z*s);
+            local.gameObject.SetActive(false);
+        }
+        private void NextStage()
+        {
+            stage=(stage+1)%(local?3:2);
+            skyline.gameObject.SetActive(stage!=1);
+            atelier.gameObject.SetActive(stage==1);
+            if (local) local.gameObject.SetActive(stage==2);
+            LightScene();
+        }
+
+        private void Choose(int index)
+        {
+            id=(index+Campaign.Team.Length)%Campaign.Team.Length;
+            if(!Actors.Available(id,looks[id])) looks[id]=0;
+            move=looks[id]==1?1:0;
+            Load();
+        }
+        private void Load()
+        {
+            if(actor) {actor.SetActive(false); Object.Destroy(actor);}
+            actor=Actors.Create(pivot,id,looks[id],tints[id],builds[id],muscle[id]);
+            player=actor?actor.GetComponentInChildren<Animation>():null;
+            if(!Actors.Play(player,moves[move],true)) {move=0;Actors.Play(player,moves[move],true);}
+        }
+        private void NextClip()
+        {
+            for(int i=0;i<moves.Length;i++)
+            {
+                move=(move+1)%moves.Length;
+                if(Actors.Play(player,moves[move])) return;
+            }
+        }
+        public void Apply()
+        {
+            state.looks=looks; state.accents=tints; state.builds=builds; state.muscle=muscle;
+            state.active=id; state.squad[id]=true;
+        }
+        private void Frame(bool now)
+        {
+            float h=Actors.Heights[id], f=shot==0?1:shot==1?.59f:.305f;
+            float y=shot==0?.46f:shot==1?.72f:.88f;
+            float factor=Tall && !hidden?Mathf.Max(1.48f,1.0f/(camera.aspect*1.14f)):1.0f;
+            float distance=h*(shot==0 && !Tall && !hidden?2.75f:2.39f)*f*zoom*factor;
+            float posY=h*y-(Tall&&!hidden?h*f*.21f:0);
+            Vector3 at = new(0,posY,-distance);
+            camera.transform.position=Vector3.Lerp(camera.transform.position,at,now?1:1-Mathf.Exp(-11*Time.unscaledDeltaTime));
+            Vector3 eye=camera.transform.position;
+            float height=(15f-eye.z)*2*Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f)*Mathf.Max(1f,camera.aspect*.5f);
+            skyline.localPosition=new Vector3(0,eye.y,15);
+            skyline.localScale=new Vector3(2*height,height,1);
+            pivot.localRotation=Quaternion.Euler(0,180+angle,0);
+        }
+        private void ResetView(){shot=0;angle=14;spin=false;zoom=1;}
+        public void Tick()
+        {
+            if(Input.GetKeyDown(KeyCode.LeftArrow)) Choose(id-1);
+            if(Input.GetKeyDown(KeyCode.RightArrow)) Choose(id+1);
+            if(Input.GetKeyDown(KeyCode.Space)) NextClip();
+            if(Input.GetKeyDown(KeyCode.R)) ResetView();
+            if(Input.GetKeyDown(KeyCode.Tab)) hidden=!hidden;
+            float px=Input.mousePosition.x/Screen.width, py=Input.mousePosition.y/Screen.height;
+            if(Input.GetMouseButtonDown(0)&& (hidden || (Tall ? py>.37f && py<.9f : px>.265f && px<.75f && py>.16f)))
+            {drag=true;startX=Input.mousePosition.x;spin=false;}
+            if(!Input.GetMouseButton(0)) drag=false;
+            if(drag){angle+=(startX-Input.mousePosition.x)*.34f/Factor;startX=Input.mousePosition.x;}
+            zoom=Mathf.Clamp(zoom-Input.mouseScrollDelta.y*.075f,.67f,1.42f);
+            if(spin) angle+=Time.unscaledDeltaTime*24;
+            Frame(false);
+        }
+
+        private void Panel(Rect r,Color color)
+        {
+            var before=GUI.color;GUI.color=color;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=before;
+        }
+        private void Text(Rect r,string value,int size,Color c,TextAnchor anchor=TextAnchor.MiddleLeft)
+        {
+            label.fontSize=size; label.normal.textColor=c; label.alignment=anchor;
+            GUI.Label(r,value,label);
+        }
+        private bool Button(Rect r,string value,bool selected=false)
+        {
+            bool over=r.Contains(Event.current.mousePosition);
+            Panel(r,selected?Ice:over?new Color(.12f,.29f,.33f):Tint);
+            Text(r,value,17,selected?Color.black:Ink,TextAnchor.MiddleCenter);
+            return GUI.Button(r,GUIContent.none,GUIStyle.none);
+        }
+        private void Adjust(int step)
+        {
+            builds[id]=Mathf.Clamp(builds[id]+step,-8,12);
+            Load();
+        }
+        public int Draw()
+        {
+            label??=new GUIStyle(GUI.skin.label);
+            float scale=Factor;
+            W=Screen.width/scale;H=Screen.height/scale;
+            Matrix4x4 old=GUI.matrix;
+            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+            int result=0;
+            if(hidden)
+            {
+                if(Button(new Rect(W-115,20,90,35),"Menü")) hidden=false;
+                GUI.matrix=old; return 0;
+            }
+            Panel(new Rect(0,0,W,68),new Color(.02f,.045f,.076f,.95f));
+            Text(new Rect(28,0,170,67),"A E G I S",28,Ice);
+            if(!Tall) Text(new Rect(193,0,420,67),"DEAD WORLD    /    CHARAKTERSTUDIO",15,Ink);
+            if(Button(new Rect(Tall?143:W-567,14,Tall?103:176,40),stage==0?"Neon":stage==1?"Atelier":"Eigene")) NextStage();
+            if(Button(new Rect(W-383,14,100,40),"Foto")) hidden=true;
+            if(Button(new Rect(W-276,14,110,40),"Zurück")) result=-1;
+            if(Button(new Rect(W-159,14,136,40),"Ins Team",true)) result=1;
+            float y=Tall?H-404:Mathf.Max(110,H*.5f-210);
+            float x=Tall?19:36;
+            Panel(new Rect(x-12,y-8,292,276),new Color(.018f,.047f,.079f,.89f));
+            Text(new Rect(x,y,270,24),"0"+(id+1)+"   /   "+Campaign.Roles[id].ToUpperInvariant(),16,Ice);
+            Text(new Rect(x,y+21,280,62),Campaign.Team[id].ToUpperInvariant(),46,Ink);
+            Text(new Rect(x,y+83,270,28),Mathf.RoundToInt(Actors.Heights[id]*100)+" cm    ·    "+Actors.Outfits[looks[id]],17,Ink);
+            for(int i=0;i<4;i++) if(Actors.Available(id,i) && Button(new Rect(x+i%2*135,y+122+i/2*47,129,41),Actors.Outfits[i],looks[id]==i))
+            {looks[id]=i; Choose(id);}
+            if(looks[id]<2)
+                for(int i=0;i<Actors.Colors.Length;i++)
+                {
+                    Rect r=new(x+i*54,y+225,45,24);
+                    Panel(r,Actors.Colors[i]); if(tints[id]==i) Panel(new Rect(r.x,r.y+28,45,3),Ice);
+                    if(GUI.Button(r,GUIContent.none,GUIStyle.none)){tints[id]=i;Load();}
+                }
+            x=W-(Tall?307:300);
+            Panel(new Rect(x-12,y-8,272,276),new Color(.018f,.047f,.079f,.89f));
+            Text(new Rect(x,y,245,24),"INSZENIERUNG",16,Ice);
+            if(Button(new Rect(x,y+33,247,40),"Kamera   /   "+shots[shot])) {shot=(shot+1)%3;zoom=1;}
+            if(Button(new Rect(x,y+80,247,40),"Licht   /   "+lights[light])) {light=(light+1)%3;LightScene();}
+            if(player && Button(new Rect(x,y+127,153,40),moves[move])) NextClip();
+            if(Button(new Rect(x+160,y+127,87,40),spin?"Stopp":"360°",spin)) spin=!spin;
+            if(looks[id]<2)
+            {
+                if(Button(new Rect(x,y+176,42,38),"-")) Adjust(-2);
+                Text(new Rect(x+43,y+176,161,39),"Körper   "+(100+builds[id])+" %",16,Ink,TextAnchor.MiddleCenter);
+                if(Button(new Rect(x+205,y+176,42,38),"+")) Adjust(2);
+            }
+            if(looks[id]==1)
+            {
+                Text(new Rect(x,y+220,127,40),"Muskeln  "+muscle[id]+" %",16,Ice);
+                int number=Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(x+128,y+233,118,20),muscle[id],0,100));
+                if(number!=muscle[id]) {muscle[id]=number; Actors.SetMuscle(actor,number);}
+            }
+            else if(Button(new Rect(x,y+222,247,37),"Ansicht zurücksetzen")) ResetView();
+            float cell=Mathf.Min((W-28)/8f,128), x0=(W-cell*8f)*.5f;
+            for(int i=0;i<8;i++)
+            {
+                Rect rect=new(x0+i*cell,H-112,cell-4,98);
+                Panel(rect,i==id?new Color(.11f,.26f,.31f):Tint);
+                if(photos[i]) GUI.DrawTexture(new Rect(rect.x,rect.y,rect.width,67),photos[i],ScaleMode.ScaleAndCrop);
+                Panel(new Rect(rect.x,rect.y,rect.width,3),i==id?Ice:Tint);
+                Text(new Rect(rect.x,rect.y+67,rect.width,31),Campaign.Team[i],Tall?14:17,i==id?Ice:Ink,TextAnchor.MiddleCenter);
+                if(GUI.Button(rect,GUIContent.none,GUIStyle.none)) Choose(i);
+            }
+            GUI.matrix=old;
+            return result;
+        }
+        public void Dispose()
+        {
+            room.SetActive(false);
+            Object.Destroy(room);
+            foreach(var mat in paint) Object.Destroy(mat);
+        }
+    }
+}

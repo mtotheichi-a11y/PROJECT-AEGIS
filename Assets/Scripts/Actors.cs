@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace DeadWorld
+{
+    internal static class Actors
+    {
+        public static readonly float[] Heights = {1.75f,1.69f,1.72f,1.80f,1.84f,1.66f,1.90f,1.87f};
+        public static readonly string[] Outfits = {"Einsatz","After Dark","15.8","VRoid"};
+        public static readonly Color[] Colors = {Color.white, new(.25f,.89f,1), new(1,.38f,.46f), new(1,.72f,.28f), new(.72f,.50f,1)};
+        [Serializable] private class Surface { public string name = ""; public float[] linear = null; public float roughness = .6f; }
+        [Serializable] private class Palette { public Surface[] materials = null; }
+        private static readonly Dictionary<string,Dictionary<string,Material>> Cache = new();
+        private static readonly CharacterMaterials Original = new();
+        public static string Key(int id) => Campaign.Team[id].ToLowerInvariant();
+        public static bool Available(int id, int look) => look switch {
+            0 => true, 1 => Campaign.HasNight(id), 2 => id < 5,
+            3 => Resources.Load<GameObject>("AvatarOverrides/" + Key(id)) != null, _ => false
+        };
+        public static string Path(int id, int look) => look switch {
+            2 => "Characters/" + Key(id) + "_refined",
+            3 => "AvatarOverrides/" + Key(id),
+            _ => "Aegis/" + Key(id) + (look == 1 ? "_night" : "")
+        };
+
+        // FBX files may have Blender's exported rig prefix on a take.
+        public static string Clip(Animation player, string token)
+        {
+            if (player == null) return null;
+            foreach (AnimationState take in player)
+                if (take.name.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0) return take.name;
+            return null;
+        }
+        public static bool Play(Animation player, string token, bool immediate = false)
+        {
+            string key = Clip(player, token);
+            if (key == null) return false;
+            player[key].wrapMode = WrapMode.Loop;
+            if (immediate) { player.Play(key); player[key].time = 0; player.Sample(); }
+            else player.CrossFade(key, .22f);
+            return true;
+        }
+
+        public static GameObject Create(Transform pivot, int id, int look, int tint, int width, int muscle)
+        {
+            if (!Available(id, look)) look = 0;
+            GameObject prefab = Resources.Load<GameObject>(Path(id, look));
+            if (!prefab && look != 0) return Create(pivot,id,0,tint,width,muscle);
+            if (!prefab && id < 5) { look = 2; prefab = Resources.Load<GameObject>(Path(id, look)); }
+            if (!prefab) { Debug.LogError("Fehlendes Modell " + Key(id)); return null; }
+            var actor = Object.Instantiate(prefab, pivot, false);
+            actor.name = Campaign.Team[id] + " · " + Outfits[look];
+            if (look == 2) Original.Apply(actor, Key(id));
+            if (look < 2) Paint(actor, Path(id,look), look == 1, tint);
+            Animation animation = actor.GetComponentInChildren<Animation>();
+            Play(animation, "Atmung", true);
+            // Handle an FBX axis conversion in either the root object or the armature.
+            if (look < 2)
+            {
+                var bones = actor.GetComponentsInChildren<Transform>();
+                Transform head = bones.FirstOrDefault(b => b.name == "head");
+                Transform eye = bones.FirstOrDefault(b => b.name == "eye.L");
+                if (head && eye && pivot.InverseTransformVector(eye.position-head.position).z < 0)
+                    actor.transform.localRotation = Quaternion.Euler(0,180,0) * actor.transform.localRotation;
+            }
+            if (look == 1) SetMuscle(actor, muscle);
+            // Fit the sampled geometry, not the combined animation bounds.
+            Bounds bounds = BoundsIn(actor,pivot);
+            if (bounds.size.y > .05f)
+            {
+                float size = Heights[id] / bounds.size.y;
+                float shape = look < 2 ? 1f + width*.01f : 1;
+                Vector3 scale = new Vector3(shape,1,shape)*size;
+                actor.transform.localScale = Vector3.Scale(actor.transform.localScale,scale);
+                actor.transform.localPosition = Vector3.Scale(actor.transform.localPosition -
+                    new Vector3(bounds.center.x,bounds.min.y,bounds.center.z),scale);
+            }
+            return actor;
+        }
+
+        public static void SetMuscle(GameObject actor, float fraction)
+        {
+            if (!actor) return;
+            foreach (var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                Mesh mesh = renderer.sharedMesh;
+                if (!mesh) continue;
+                for (int i = 0; i < mesh.blendShapeCount; ++i)
+                    if (mesh.GetBlendShapeName(i).EndsWith("Athletik", StringComparison.OrdinalIgnoreCase))
+                        renderer.SetBlendShapeWeight(i, Mathf.Clamp(fraction, 0, 100));
+            }
+        }
+
+        private static Bounds BoundsIn(GameObject model, Transform root)
+        {
+            bool first = true;
+            Bounds total = default;
+            var baked = new Mesh();
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+            {
+                Bounds b;
+                if (r is SkinnedMeshRenderer sk && sk.sharedMesh)
+                {
+                    sk.updateWhenOffscreen = true;
+                    sk.BakeMesh(baked,false);
+                    baked.RecalculateBounds();
+                    b = baked.bounds;
+                }
+                else if (r is MeshRenderer) b = r.localBounds;
+                else continue;
+                Matrix4x4 toLocal = root.worldToLocalMatrix * r.localToWorldMatrix;
+                for (int c=0;c<8;c++)
+                {
+                    Vector3 p = toLocal.MultiplyPoint3x4(b.center+Vector3.Scale(b.extents,
+                        new Vector3((c&1)==0?-1:1,(c&2)==0?-1:1,(c&4)==0?-1:1)));
+                    if (first) total = new Bounds(p,Vector3.zero); else total.Encapsulate(p);
+                    first=false;
+                }
+            }
+            Object.Destroy(baked);
+            return total;
+        }
+
+        private static string Id(string key) => new string(key.Replace(" (Instance)","").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+        private static void Paint(GameObject actor, string path, bool night, int tint)
+        {
+            string key = path + tint;
+            if (!Cache.TryGetValue(key,out var map))
+            {
+                var source = Resources.Load<TextAsset>(path + "_palette");
+                var shader = Resources.Load<Shader>("Aegis/Silk");
+                if (!source || !shader) { Debug.LogWarning("Materialprofil fehlt " + path); return; }
+                var skinMap = Resources.Load<Texture2D>(path.Replace("_night","")+"_dermis");
+                var palette = JsonUtility.FromJson<Palette>(source.text).materials;
+                map = new Dictionary<string,Material>();
+                foreach (var s in palette)
+                {
+                    string name = Id(s.name);
+                    bool trim = name == "velvet" || name == "uniformpiping" || name == "crystal";
+                    bool skin = name == "skin" || (skinMap && name=="lips");
+                    var rgb = skin ? palette.First(x=>x.name=="Skin").linear : s.linear;
+                    var color = new Color(rgb[0],rgb[1],rgb[2]).gamma;
+                    if (trim && tint > 0) color = Colors[tint];
+                    var mat = new Material(shader) {name=s.name,color=color};
+                    mat.SetFloat("_Occlusion",1);
+                    if (skin && skinMap)
+                    {
+                        mat.color = Color.white;
+                        mat.SetTexture("_MainTex",skinMap);
+                    }
+                    mat.SetFloat("_Fabric",name=="fieldjacket" || name=="pants" || name=="shortcoat" || name=="scarf" || name=="satin" || name=="velvet" || name=="onyx" || name=="stockings" ? 1:0);
+                    mat.SetFloat("_Shine",1f-s.roughness);
+                    mat.SetFloat("_Face",skin && skinMap ? 1:0);
+                    mat.SetFloat("_Skin",skin ? 1:0);
+                    mat.SetFloat("_Hair",name=="hair" ? 1:0);
+                    mat.SetFloat("_Glow",name=="crystal" || name=="catchlight" || name=="uniformpiping" ? .65f : 0);
+                    mat.SetFloat("_Alloy",name=="brushedbrass" || name=="titanium" ? 1 : 0);
+                    map[name] = mat;
+                }
+                Cache.Add(key,map);
+            }
+            foreach (var r in actor.GetComponentsInChildren<Renderer>())
+            {
+                Material[] slots = r.sharedMaterials;
+                for (int i=0;i<slots.Length;i++)
+                    if (slots[i] && map.TryGetValue(Id(slots[i].name),out var mat)) slots[i]=mat;
+                r.sharedMaterials=slots;
+            }
+        }
+        public static void Dispose()
+        {
+            foreach(var map in Cache.Values) foreach(Material m in map.Values) Object.Destroy(m);
+            Cache.Clear();
+        }
+    }
+}
