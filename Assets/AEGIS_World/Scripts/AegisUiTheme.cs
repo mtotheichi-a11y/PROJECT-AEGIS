@@ -372,7 +372,7 @@ namespace AegisWorld
             var top = new Rect(0, 0, Screen.width, AegisUiTheme.HeaderHeight);
             AegisUiTheme.PanelBackground(top);
             GUI.Label(new Rect(14, 5, 420, 24),
-                "PROJECT AEGIS  ·  " + AegisTerminology.De("gefechtsstand", "Gefechtsstand").ToUpperInvariant() + " NORD",
+                "PROJECT AEGIS BETA 1.1  ·  " + AegisTerminology.De("gefechtsstand", "Gefechtsstand").ToUpperInvariant() + " NORD",
                 AegisUiTheme.Heading);
             string right = $"{Mathf.RoundToInt(fps)} FPS   ·   F1 UI";
             GUI.Label(new Rect(Screen.width - 340, 7, 190, 22), right, AegisUiTheme.Caption);

@@ -9,15 +9,40 @@ namespace AegisWorld
         public List<Transform> Wheels = new List<Transform>();
         public float IdleSpeed;
         private float phase;
+        private Vector3 basePos;
+        private Quaternion baseRot;
+        private readonly List<Vector3> wheelBase = new List<Vector3>();
+        private bool captured;
 
         private void Update()
         {
+            if (!captured)
+            {
+                captured = true;
+                basePos = transform.localPosition;
+                baseRot = transform.localRotation;
+                foreach (var w in Wheels) wheelBase.Add(w ? w.localPosition : Vector3.zero);
+            }
             phase += Time.deltaTime;
             float speed = IdleSpeed;
-            foreach (var w in Wheels)
-                if (w) w.Rotate(Vector3.right, speed * Time.deltaTime * 57.3f, Space.Self);
-            if (speed > .01f)
-                transform.localPosition += Vector3.zero; // Federung nur visuell über Kind-Objekte, Position bleibt stabil
+            for (int i = 0; i < Wheels.Count; i++)
+            {
+                var w = Wheels[i];
+                if (!w) continue;
+                w.Rotate(Vector3.right, speed * Time.deltaTime * 57.3f, Space.Self);
+                // Federweg pro Rad, versetzt, Staerke folgt der Geschwindigkeit.
+                float travel = Mathf.Clamp01(Mathf.Abs(speed)) *
+                               Mathf.Sin(phase * 7f + i * 1.7f) * 0.035f;
+                if (i < wheelBase.Count)
+                    w.localPosition = wheelBase[i] + Vector3.up * travel;
+            }
+            // Karosserie federt und rollt leicht mit, Standposition bleibt stabil.
+            float body = Mathf.Clamp01(Mathf.Abs(speed));
+            transform.localPosition = basePos + Vector3.up *
+                (Mathf.Sin(phase * 5.2f) * 0.018f * body);
+            transform.localRotation = baseRot * Quaternion.Euler(
+                Mathf.Sin(phase * 4.1f) * 0.35f * body, 0f,
+                Mathf.Cos(phase * 3.3f) * 0.45f * body);
         }
     }
 

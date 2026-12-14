@@ -1,0 +1,20 @@
+#pragma kernel Simulate
+struct Particle { float4 posSize; float4 velLife; float4 color; };
+RWStructuredBuffer<Particle> _Particles;
+float _DeltaTime;
+float _Gravity;
+uint _Count;
+[numthreads(64,1,1)]
+void Simulate(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Count) return;
+    Particle p = _Particles[id.x];
+    if (p.velLife.w > 0.0)
+    {
+        p.velLife.w -= _DeltaTime;
+        p.velLife.y -= _Gravity * _DeltaTime;
+        p.posSize.xyz += p.velLife.xyz * _DeltaTime;
+        if (p.posSize.y < 0.02) { p.posSize.y = 0.02; p.velLife.y *= -0.35; p.velLife.xz *= 0.7; }
+        _Particles[id.x] = p;
+    }
+}

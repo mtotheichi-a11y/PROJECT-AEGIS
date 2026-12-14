@@ -174,6 +174,14 @@ namespace AegisWorld
             return particleMaterial;
         }
 
+        /// <summary>Weiche Partikel-Textur fuer die GPU-Partikel (AegisGpu).</summary>
+        internal static Texture ParticleTexture()
+        {
+            var mat = ParticleMat();
+            return mat.HasProperty("_BaseMap") && mat.GetTexture("_BaseMap")
+                ? mat.GetTexture("_BaseMap") : mat.mainTexture;
+        }
+
         private static Transform FindBone(GameObject actor, params string[] names)
         {
             var all = actor.GetComponentsInChildren<Transform>(true);
@@ -567,6 +575,8 @@ namespace AegisWorld
 
         public void Sparks(Vector3 at, Color color, int count, float speed)
         {
+            // GPU-Compute zuerst, sonst bisheriges ParticleSystem (APK-Fallback).
+            if (AegisGpu.Sparks(at, color, count, speed)) return;
             ParticleSystem ps;
             if (sparkPool.Count < 8)
             {
@@ -615,6 +625,13 @@ namespace AegisWorld
 
         public void Rain(Vector3 follow, bool active)
         {
+            // GPU-Compute-Regen zuerst, sonst bisheriges ParticleSystem.
+            if (AegisGpu.Weather(follow, active, false))
+            {
+                if (rain != null && raining) rain.Stop();
+                raining = false;
+                return;
+            }
             if (active && rain == null)
             {
                 var go = new GameObject("FX Regen");

@@ -22,7 +22,7 @@ public static class AegisExeBuild
 
         string outputDir = Path.Combine("Builds", "Windows");
         Directory.CreateDirectory(outputDir);
-        string outputPath = Path.Combine(outputDir, "PROJECT-AEGIS.exe");
+        string outputPath = Path.Combine(outputDir, "PROJECT-AEGIS_BETA_1.1.exe");
 
         var options = new BuildPlayerOptions
         {
@@ -35,7 +35,7 @@ public static class AegisExeBuild
         BuildReport report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result == BuildResult.Succeeded)
         {
-            Debug.Log($"AEGIS EXE gebaut: {outputPath} ({report.summary.totalSize / (1024 * 1024)} MB)");
+            Debug.Log($"AEGIS BETA 1.1 EXE gebaut: {outputPath} ({report.summary.totalSize / (1024 * 1024)} MB)");
             EditorUtility.RevealInFinder(outputPath);
         }
         else

@@ -6,8 +6,8 @@ PlayerSettings:
   serializedVersion: 28
   productGUID: 5eb5e39539b84bc48ba079823c96a592
   companyName: DefaultCompany
-  productName: AEGIS Unity Studio
-  bundleVersion: 8.9.6
+  productName: PROJECT AEGIS
+  bundleVersion: BETA 1.1
   m_MTRendering: 1
   mobileMTRendering:
     Android: 1

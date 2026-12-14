@@ -218,6 +218,7 @@ namespace DeadWorld
             Vector3 spot = enemy.body.transform.position + Vector3.up * (Machine.Heights[enemy.rig.Kind] * .62f);
             if (enemy.health > 0) { AegisCombatFx.Impact(spot, new Color(1f, .55f, .25f)); AegisAudio.Play(AegisAudio.Sfx.Hit, .65f); return; }
             AegisCombatFx.Death(spot, new Color(1f, .45f, .2f));
+            AegisGpu.Debris(enemy.body, (enemy.body.transform.position - world.Player.position).normalized * 2.2f);
             AegisAudio.Play(AegisAudio.Sfx.Kill, .8f);
             enemies.Remove(enemy);
             enemy.body.SetActive(false);

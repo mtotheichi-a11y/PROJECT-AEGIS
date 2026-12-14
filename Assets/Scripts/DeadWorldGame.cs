@@ -296,7 +296,7 @@ namespace DeadWorld
             AegisUiTheme.PanelBackground(panel);
             GUILayout.BeginArea(new Rect(panel.x + 18, panel.y + 14, width - 36, panel.height - 28));
             GUILayout.Label("PROJECT AEGIS", title);
-            GUILayout.Label("Gefechtsstand Nord  ·  Stützpunkt", caption);
+            GUILayout.Label("Gefechtsstand Nord  ·  Stützpunkt  ·  BETA 1.1", caption);
             GUILayout.Space(10);
             // Status als Chips statt Textzeilen
             GUILayout.BeginHorizontal();

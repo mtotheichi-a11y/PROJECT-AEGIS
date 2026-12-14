@@ -84,6 +84,7 @@ namespace DeadWorld
                     new Vector3(bounds.center.x,bounds.min.y,bounds.center.z),scale);
             }
             AegisCombatFx.AttachWeapon(actor, id);
+            AegisGpu.AttachSpringBones(actor);
             return actor;
         }
 
