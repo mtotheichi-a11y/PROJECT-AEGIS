@@ -69,6 +69,7 @@ namespace DeadWorld
             AegisCombatFx.Shot(member, Friends[slot] ? Friends[slot].position + Vector3.up * 1.25f : target.body.transform.position,
                 target.body.transform.position + Vector3.up * (Machine.Heights[target.rig.Kind] * .62f),
                 new Color(.45f, .9f, 1f));
+            AegisAudio.Play(AegisAudio.Sfx.TeamShot, .45f);
             Hit(target,6+state.gear[member]*2,true);
             helpIn=4.5f/count;
         }

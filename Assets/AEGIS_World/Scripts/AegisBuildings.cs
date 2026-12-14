@@ -50,6 +50,10 @@ namespace AegisWorld
             else if (Near(new Color(.32f, .38f, .28f)) || Near(new Color(.22f, .27f, .20f)) ||
                      Near(new Color(.58f, .52f, .38f))) { set = "VehicleCamo"; tile = 2f; }
             else if (Near(new Color(.07f, .08f, .09f))) { set = "Asphalt"; tile = 5f; }
+            else if (Near(new Color(.88f, .92f, .96f), .10f) || Near(new Color(.80f, .86f, .92f), .10f)) { set = "Snow"; tile = 4f; }
+            else if (Near(new Color(.36f, .34f, .32f), .08f)) { set = "Rock"; tile = 3f; }
+            else if (Near(new Color(.30f, .36f, .24f), .08f)) { set = "Fabric"; tile = 2f; }
+            else if (Near(new Color(.38f, .26f, .18f), .08f)) { set = "Leather"; tile = 2f; }
             if (set == null) return;
             var alb = Resources.Load<Texture2D>("AEGIS_Textures/" + set + "_Albedo");
             var nor = Resources.Load<Texture2D>("AEGIS_Textures/" + set + "_Normal");

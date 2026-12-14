@@ -50,6 +50,17 @@ namespace AegisWorld
         private static GUIStyle textField, tableHeader, tableRow, rectLabel;
         private static Texture2D panelTex, panelLightTex, accentTex, accentDarkTex;
         private static float scale = 1f;
+        private static Font uiFont, titleFont;
+        private static bool fontsTried;
+
+        // OFL-Schriften aus Resources/AEGIS_Fonts (Rajdhani/Orbitron), Fallback Standardschrift.
+        private static void EnsureFonts()
+        {
+            if (fontsTried) return;
+            fontsTried = true;
+            uiFont = Resources.Load<Font>("AEGIS_Fonts/Rajdhani-SemiBold");
+            titleFont = Resources.Load<Font>("AEGIS_Fonts/Orbitron-Bold") ?? uiFont;
+        }
 
         public static float Scale { get { Ensure(); return scale; } }
 
@@ -65,22 +76,23 @@ namespace AegisWorld
             // Bei Auflösungswechsel (1080p/QHD/Handy) Stile neu skalieren.
             if (title != null && Mathf.Abs(Screen.height - builtHeight) < 40) return;
             builtHeight = Screen.height;
+            EnsureFonts();
             panelTex = Tex(Panel); panelLightTex = Tex(PanelLight);
             accentTex = Tex(Accent); accentDarkTex = Tex(AccentDark);
             hoverTex = Tex(new Color(.13f, .24f, .28f, .98f));
             chipTex = Tex(new Color(.06f, .11f, .14f, .95f));
             float s = scale = Mathf.Clamp(Screen.height / 900f, .8f, 1.5f);
-            title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(40 * s), fontStyle = FontStyle.Bold };
+            title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(40 * s), fontStyle = FontStyle.Bold, font = titleFont };
             title.normal.textColor = Ink;
-            heading = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(19 * s), fontStyle = FontStyle.Bold };
+            heading = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(19 * s), fontStyle = FontStyle.Bold, font = uiFont };
             heading.normal.textColor = Accent;
-            body = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(17 * s), wordWrap = true };
+            body = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(17 * s), wordWrap = true, font = uiFont };
             body.normal.textColor = Ink;
-            caption = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(15 * s), wordWrap = true };
+            caption = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(15 * s), wordWrap = true, font = uiFont };
             caption.normal.textColor = Muted;
             button = new GUIStyle(GUI.skin.button)
             {
-                fontSize = Mathf.RoundToInt(16 * s), fontStyle = FontStyle.Bold, wordWrap = true,
+                fontSize = Mathf.RoundToInt(16 * s), fontStyle = FontStyle.Bold, wordWrap = true, font = uiFont,
                 fixedHeight = 46 * s, padding = new RectOffset(14, 14, 8, 8),
                 normal = { background = panelLightTex, textColor = Ink },
                 hover = { background = hoverTex, textColor = Color.white },
@@ -144,7 +156,7 @@ namespace AegisWorld
             tableRow.normal.textColor = Ink;
             rectLabel = new GUIStyle(GUI.skin.label)
             {
-                padding = new RectOffset(), clipping = TextClipping.Clip
+                padding = new RectOffset(), clipping = TextClipping.Clip, font = uiFont
             };
         }
 
@@ -161,7 +173,9 @@ namespace AegisWorld
         public static bool Button(string label, bool selected = false, params GUILayoutOption[] options)
         {
             Ensure();
-            return GUILayout.Button(label, selected ? buttonSelected : button, options);
+            bool hit = GUILayout.Button(label, selected ? buttonSelected : button, options);
+            if (hit) AegisAudio.UiClick();
+            return hit;
         }
 
         /// <summary>Button mit NATO-Begriff + Tooltip aus der Terminologie-Datenbank.</summary>
@@ -169,15 +183,19 @@ namespace AegisWorld
             params GUILayoutOption[] options)
         {
             Ensure();
-            return GUILayout.Button(AegisTerminology.Content(termId, fallbackLabel),
+            bool hit = GUILayout.Button(AegisTerminology.Content(termId, fallbackLabel),
                 selected ? buttonSelected : button, options);
+            if (hit) AegisAudio.UiClick();
+            return hit;
         }
 
         /// <summary>Große Primäraktion (Einsatz starten, Stützpunkt betreten).</summary>
         public static bool PrimaryButton(string label, params GUILayoutOption[] options)
         {
             Ensure();
-            return GUILayout.Button(label, primaryButton, options);
+            bool hit = GUILayout.Button(label, primaryButton, options);
+            if (hit) AegisAudio.Play(AegisAudio.Sfx.UiConfirm, .6f);
+            return hit;
         }
 
         public static bool TermPrimaryButton(string termId, string fallbackLabel,
@@ -192,8 +210,10 @@ namespace AegisWorld
         public static bool TabButton(string label, bool selected)
         {
             Ensure();
-            return GUILayout.Button(label, selected ? tabSelected : tabButton,
+            bool hit = GUILayout.Button(label, selected ? tabSelected : tabButton,
                 GUILayout.ExpandWidth(true));
+            if (hit) AegisAudio.UiClick();
+            return hit;
         }
 
         /// <summary>Status-Chip, z. B. Chip("Tag", "6") oder Chip("Nahrung", "94").</summary>
@@ -300,7 +320,9 @@ namespace AegisWorld
             else if (over) Fill(new Rect(r.x + 3, r.y + AccentLine, r.width - 6, r.height - AccentLine - 3),
                 new Color(AccentDark.r, AccentDark.g, AccentDark.b, .65f));
             Text(r, value, px, selected ? new Color(.02f, .08f, .09f) : Ink, center: true);
-            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+            bool hit = GUI.Button(r, GUIContent.none, GUIStyle.none);
+            if (hit) AegisAudio.UiClick();
+            return hit;
         }
 
         public static void BarRect(Rect r, float fraction, Color color)

@@ -77,6 +77,7 @@ namespace DeadWorld
             }
             recovery[i]=20;
             AegisCombatFx.Ability(i, world.Player.position);
+            AegisAudio.Play(i == 5 ? AegisAudio.Sfx.Heal : AegisAudio.Sfx.Ability, .75f);
             return true;
         }
 
@@ -100,6 +101,8 @@ namespace DeadWorld
         {
             if (paused) return 0;
             AegisCombatFx.SetRain(world.Player.position, state.weather == 1);
+            AegisAudio.Ambience(state.weather == 1 ? "rain" : state.weather == 2 ? "wind" : "");
+            AegisAudio.Steps(delta, Mathf.Abs(movement) > .1f, 0, guard ? .5f : .34f);
             float previous=health;
             Hurt=Mathf.Max(0,Hurt-delta);
             for(int i=0;i<8;i++)recovery[i]=Mathf.Max(0,recovery[i]-delta);
@@ -156,6 +159,7 @@ namespace DeadWorld
             {
                 Hurt=.34f;
                 if(!state.mute)world.Audio.Play(2);
+                AegisAudio.Play(AegisAudio.Sfx.Hurt, .8f);
                 Rumble.Pulse(state.vibration,.9f,.24f,.17f);
             }
             if (cooldown <= 0 && reloadTime <= 0)
@@ -188,8 +192,9 @@ namespace DeadWorld
 
         private void Fire(Vector2 aim)
         {
-            if (magazine == 0) { Reload(); return; }
+            if (magazine == 0) { AegisAudio.Play(AegisAudio.Sfx.EmptyClick, .7f); Reload(); return; }
             magazine--;
+            AegisAudio.Play(state.RoleIndex == 2 || state.RoleIndex == 4 ? AegisAudio.Sfx.ShotHeavy : AegisAudio.Sfx.Shot, .9f);
             cooldown = state.RoleIndex == 0 ? .17f : .23f;
             world.FireKick();
             Physics.SyncTransforms();
@@ -211,8 +216,9 @@ namespace DeadWorld
             Record(enemy,value,ally);
             enemy.hit = 1;
             Vector3 spot = enemy.body.transform.position + Vector3.up * (Machine.Heights[enemy.rig.Kind] * .62f);
-            if (enemy.health > 0) { AegisCombatFx.Impact(spot, new Color(1f, .55f, .25f)); return; }
+            if (enemy.health > 0) { AegisCombatFx.Impact(spot, new Color(1f, .55f, .25f)); AegisAudio.Play(AegisAudio.Sfx.Hit, .65f); return; }
             AegisCombatFx.Death(spot, new Color(1f, .45f, .2f));
+            AegisAudio.Play(AegisAudio.Sfx.Kill, .8f);
             enemies.Remove(enemy);
             enemy.body.SetActive(false);
             Object.Destroy(enemy.body);
@@ -222,7 +228,10 @@ namespace DeadWorld
         public void Reload()
         {
             if (reloadTime <= 0 && rounds > 0 && magazine < Capacity)
+            {
                 reloadTime = state.RoleIndex == 3 ? .8f : 1.15f;
+                AegisAudio.Play(AegisAudio.Sfx.Reload, .8f);
+            }
         }
 
         public bool Heal()
@@ -241,6 +250,7 @@ namespace DeadWorld
             charge = 0;
             Cue = Techniques[state.RoleIndex];
             AegisCombatFx.Special(world.Player.position);
+            AegisAudio.Play(AegisAudio.Sfx.Special, .95f);
             for (int i = enemies.Count-1; i >= 0; i--) Hit(enemies[i], 58 + state.gear[state.active]*4);
             if (state.squad[1]) health = Mathf.Min(MaxHealth, health+18);
             world.FireKick();
@@ -260,6 +270,7 @@ namespace DeadWorld
         public void Clear()
         {
             AegisCombatFx.SetRain(world.Player.position, false);
+            AegisAudio.Ambience("");
             ClearTeam();
             Rumble.Stop();
             foreach (Enemy enemy in enemies)

@@ -206,6 +206,7 @@ namespace DeadWorld
             lateral=Mathf.Clamp(lateral+travel*steering*(Current==2?.43f:Current==1?.28f:.37f),-5,5);
             roll+=travel/.4f*Mathf.Rad2Deg;
             if(carFx[Current]!=null)carFx[Current].SetSpeed(Mathf.Abs(speed)/cap);
+            AegisWorld.AegisAudio.Drive(Mathf.Clamp01(Mathf.Abs(speed)/cap));
             Pose(dt);
         }
         private void Pose(float dt)
@@ -221,6 +222,7 @@ namespace DeadWorld
         }
         public void Dispose()
         {
+            AegisWorld.AegisAudio.Drive(0f);
             AegisWorld.AegisNordpassLandscape.Restore();
             route.SetActive(false);
             Object.Destroy(route);Object.Destroy(ground);

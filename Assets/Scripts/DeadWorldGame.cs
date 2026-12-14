@@ -27,6 +27,8 @@ namespace DeadWorld
             world = new World { State = state };
             world.ShowCharacter(state.active);
             world.SetWeather(state.weather, state.lowQuality);
+            AegisAudio.Muted = state.mute;
+            AegisAudio.Music(true);
             PreviewCamera();
             page = Page.Map;
         }
@@ -142,6 +144,7 @@ namespace DeadWorld
                 player.position = AegisInteriors.Resolve(next);
                 if (direction.sqrMagnitude > .01f) player.rotation = Quaternion.LookRotation(direction);
                 world.Animate(direction.sqrMagnitude > .01f, false, false, delta);
+                AegisAudio.Steps(delta, direction.sqrMagnitude > .01f, 0, .4f);
                 bool inside = AegisInteriors.IsInside(player.position);
                 world.Camera.transform.position = player.position +
                     (inside ? new Vector3(0,7.2f,-4.4f) : new Vector3(0,5.3f,-5.7f));
@@ -184,12 +187,16 @@ namespace DeadWorld
             string rejected = state.StartMission();
             if (rejected != null) { notice = rejected; return; }
             Persist("");
+            AegisAudio.Muted = state.mute;
+            AegisAudio.Music(true);
             defense = new Defense(world, state);
             world.Camera.transform.position = new Vector3(.62f,1.86f,-3.65f);
         }
 
         private void EndMission(bool win, bool abort)
         {
+            AegisAudio.Play(win ? AegisAudio.Sfx.Victory : AegisAudio.Sfx.Defeat, .9f);
+            if (win) AegisAudio.Play(AegisAudio.Sfx.Explosion, .35f);
             defense.Clear();
             defense = null;
             world.ShowCharacter(state.active);
@@ -416,12 +423,19 @@ namespace DeadWorld
         private void OptionsGui()
         {
             AegisUiTheme.SectionHeader("Optionen");
-            if(Button(state.mute?"Treffertöne   /   Aus":"Treffertöne   /   Ein"))
+            if(Button(state.mute?"Ton   /   Aus":"Ton   /   Ein"))
             {
                 state.mute=!state.mute;
-                if(!state.mute)world.Audio.Play(0);
+                AegisAudio.Muted = state.mute;
+                if(!state.mute){world.Audio.Play(0);AegisAudio.Play(AegisAudio.Sfx.UiConfirm,.7f);}
                 Persist("");
             }
+            GUILayout.Label($"Lautstärke  {Mathf.RoundToInt(AegisAudio.Volume*100)} %", caption);
+            float vol = GUILayout.HorizontalSlider(AegisAudio.Volume, 0f, 1f);
+            if (Mathf.Abs(vol - AegisAudio.Volume) > .001f) AegisAudio.Volume = vol;
+            GUILayout.Label($"Musik  {Mathf.RoundToInt(AegisAudio.MusicVolume*100)} %", caption);
+            float mvol = GUILayout.HorizontalSlider(AegisAudio.MusicVolume, 0f, 1f);
+            if (Mathf.Abs(mvol - AegisAudio.MusicVolume) > .001f) AegisAudio.MusicVolume = mvol;
             string level=state.vibration==0?"Aus":state.vibration==1?"Sanft":"Kräftig";
             if(Button("Controller-Vibration   /   "+level))
             {
