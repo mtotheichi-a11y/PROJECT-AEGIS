@@ -19,8 +19,11 @@ namespace AegisWorld.Editor
             // Char-Animation auf der Grafikkarte statt CPU.
             PlayerSettings.gpuSkinning = true;
             // Statisches Batching fuer Gebaeude/Props, dynamisches fuer kleine Teile.
-            PlayerSettings.SetBatchingForPlatform(BuildTargetGroup.Standalone, 1, 1);
-            PlayerSettings.SetBatchingForPlatform(BuildTargetGroup.Android, 1, 0);
+            // SetBatchingForPlatform ist in Unity 6000.0 nicht oeffentlich,
+            // deshalb per Reflection mit Guard; ohne Treffer bleibt der
+            // Projekt-Standard stehen und das Setup laeuft weiter.
+            bool batching = SetBatching(BuildTargetGroup.Standalone, 1, 1);
+            batching = SetBatching(BuildTargetGroup.Android, 1, 0) || batching;
 
             QualitySettings.skinWeights = SkinWeights.FourBones;
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
@@ -50,7 +53,9 @@ namespace AegisWorld.Editor
 
             AssetDatabase.SaveAssets();
             Debug.Log("[AEGIS] GPU eingerichtet: GPU Skinning an, Batching Standalone " +
-                      "statisch+dynamisch / Android statisch, SRP Batcher " +
+                      (batching ? "statisch+dynamisch / Android statisch"
+                                : "Projekt-Standard (API nicht oeffentlich)") +
+                      ", SRP Batcher " +
                       (pipeline != null ? "an" : "kein URP-Asset aktiv") +
                       ", SkinWeights 4, Aniso an, PhysX 60 Hz. " +
                       "Grafikkarte: " + SystemInfo.graphicsDeviceName +
@@ -61,6 +66,22 @@ namespace AegisWorld.Editor
                 "F11 Haar-/Stoff-Spring-Bones.\n\n" +
                 "Danach EXE bauen: AEGIS/EXE bauen (Windows 64-bit).",
                 "OK");
+        }
+
+        private static bool SetBatching(BuildTargetGroup group, int staticBatching, int dynamicBatching)
+        {
+            var method = typeof(PlayerSettings).GetMethod("SetBatchingForPlatform",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            if (method == null) return false;
+            try
+            {
+                method.Invoke(null, new object[] { group, staticBatching, dynamicBatching });
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         [MenuItem("AEGIS/GPU/Status anzeigen")]

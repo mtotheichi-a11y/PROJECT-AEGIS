@@ -18,7 +18,7 @@ namespace DeadWorld
         private bool walking;
         private int station, candidate, nearest = -1;
         private string notice, importPath = "";
-        private GUIStyle title, summary, caption, button;
+        private GUIStyle title, summary, caption;
         private static readonly Color Ink = new(.79f,.95f,.95f);
 
         private void Awake()
@@ -492,7 +492,6 @@ namespace DeadWorld
             title = AegisUiTheme.Title;
             summary = AegisUiTheme.Body;
             caption = AegisUiTheme.Caption;
-            button = null; // Buttons laufen über AegisUiTheme.Button
         }
 
         private bool Button(string label, bool selected = false)
