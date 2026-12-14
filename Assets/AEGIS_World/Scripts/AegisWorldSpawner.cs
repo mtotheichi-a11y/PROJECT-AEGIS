@@ -59,11 +59,9 @@ namespace AegisWorld
             var t = new GameObject("AEGIS Gebäude und Fahrzeuge").transform;
             t.SetParent(root, false);
 
-            // Sichtbar aus der Laufkamera (Spieler z -7..-2,9, Blick +z):
-            // Gebäude nah an der Straße statt erst hinter den grauen Blöcken ab z 16.
-            AegisBuildings.Headquarters(t, new Vector3(-11.5f, 0, 6f), 90);
-            AegisBuildings.Barracks(t, new Vector3(11.5f, 0, 2f), -90);
-            AegisBuildings.Hangar(t, new Vector3(12.5f, 0, 13f), -90);
+            // Betretbare Gebaeude mit Innenraeumen (Gefechtsstand, Sanitaet,
+            // Werkstatt, Quartier, Hangar) statt solider Kulissen.
+            AegisInteriors.BuildAll(t);
             AegisBuildings.Barracks(t, new Vector3(-11.5f, 0, 16f), 90);
             AegisBuildings.WatchTower(t, new Vector3(-8.2f, 0, -3.5f), 25);
             AegisBuildings.WatchTower(t, new Vector3(8.2f, 0, 9f), -155);

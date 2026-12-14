@@ -136,10 +136,15 @@ namespace DeadWorld
                     Axis(KeyCode.S, KeyCode.W, KeyCode.DownArrow, KeyCode.UpArrow));
                 Transform player = world.Player;
                 Vector3 next = player.position + Vector3.ClampMagnitude(direction, 1) * delta * 3.2f;
-                player.position = new Vector3(Mathf.Clamp(next.x,-7.7f,7.7f), .25f, Mathf.Clamp(next.z,-7,-2.9f));
+                // Erweiterter Laufbereich inkl. betretbarer Gebaeude beidseitig der Strasse;
+                // Wandkollision (Tuerluecken frei) ueber AegisInteriors.Resolve.
+                next = new Vector3(Mathf.Clamp(next.x,-13.4f,13.4f), .25f, Mathf.Clamp(next.z,-8.2f,18.8f));
+                player.position = AegisInteriors.Resolve(next);
                 if (direction.sqrMagnitude > .01f) player.rotation = Quaternion.LookRotation(direction);
                 world.Animate(direction.sqrMagnitude > .01f, false, false, delta);
-                world.Camera.transform.position = player.position + new Vector3(0,5.3f,-5.7f);
+                bool inside = AegisInteriors.IsInside(player.position);
+                world.Camera.transform.position = player.position +
+                    (inside ? new Vector3(0,7.2f,-4.4f) : new Vector3(0,5.3f,-5.7f));
                 world.Camera.transform.LookAt(player.position + Vector3.forward);
                 nearest = -1;
                 float distance = 1.65f;
@@ -268,7 +273,7 @@ namespace DeadWorld
                 AegisUiTheme.PanelBackground(walkRect);
                 GUILayout.BeginArea(new Rect(walkRect.x + 16, walkRect.y + 12, walkW - 32, walkRect.height - 24));
                 GUILayout.Label("STÜTZPUNKT NORD", summary);
-                GUILayout.Label(nearest < 0 ? "WASD · Zu einer Station gehen" : PointNames[nearest] + " · E zum Öffnen", caption);
+                GUILayout.Label(nearest < 0 ? "WASD · Stationen öffnen (E) · Gebäude betretbar: Gefechtsstand, Sanität, Werkstatt, Quartier, Hangar" : PointNames[nearest] + " · E zum Öffnen", caption);
                 GUILayout.BeginHorizontal();
                 if (nearest >= 0 && Button("Öffnen")) OpenPoint();
                 if (Button("Zurück")) LeaveBase();
