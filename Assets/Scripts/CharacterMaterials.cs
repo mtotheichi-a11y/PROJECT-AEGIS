@@ -92,6 +92,17 @@ namespace DeadWorld
                     if (material.HasProperty("_BaseMap")) material.SetTextureOffset("_BaseMap", offset);
                 }
             }
+            string sn = (surface.name ?? "").ToLowerInvariant();
+            string detail = sn.Contains("hair") || sn.Contains("fringe") ? "HairDetail"
+                : sn.Contains("skin") || sn.Contains("face") || sn.Contains("hand") ? "SkinDetail"
+                : sn.Contains("leather") || sn.Contains("boot") || sn.Contains("glove") ? "LeatherDetail"
+                : sn.Contains("armor") || sn.Contains("armour") || sn.Contains("metal") || sn.Contains("plate") ? "ArmorDetail"
+                : "FabricDetail";
+            var detailTex = Resources.Load<Texture2D>("AEGIS_Textures/" + detail + "_Normal");
+            if (detailTex && material.HasProperty("_BumpMap"))
+            { material.SetTexture("_BumpMap", detailTex);
+              material.SetTextureScale("_BumpMap", new Vector2(6, 6));
+              Set(material, "_BumpScale", .35f); material.EnableKeyword("_NORMALMAP"); }
             Set(material, "_Glossiness", surface.smoothness);
             Set(material, "_Smoothness", surface.smoothness);
             Set(material, "_Metallic", surface.metallic);

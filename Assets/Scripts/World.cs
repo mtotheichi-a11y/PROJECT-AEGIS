@@ -197,6 +197,11 @@ namespace DeadWorld
                 if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
                 if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .18f);
                 if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .23f);
+                var detail = Resources.Load<Texture2D>("AEGIS_Textures/Concrete_Normal");
+                if (detail && material.HasProperty("_BumpMap"))
+                { material.SetTexture("_BumpMap", detail);
+                  material.SetTextureScale("_BumpMap", new Vector2(4, 4));
+                  material.SetFloat("_BumpScale", .45f); material.EnableKeyword("_NORMALMAP"); }
                 materials.Add(tint, material);
             }
             body.GetComponent<Renderer>().sharedMaterial = material;

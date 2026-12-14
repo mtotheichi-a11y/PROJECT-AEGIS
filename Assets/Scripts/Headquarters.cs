@@ -93,6 +93,19 @@ namespace DeadWorld
                 if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",c);
                 if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",.35f);
                 if(c==light||c==trim){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*.68f);}
+                string set=c==asphalt?"Asphalt":c==wall?"Concrete":c==steel?"Metal":
+                    (c.r<.2f&&c.g>.2f&&c.b<.3f)?"Ground":null;
+                if(set!=null)
+                {
+                    var alb=Resources.Load<Texture2D>("AEGIS_Textures/"+set+"_Albedo");
+                    var nor=Resources.Load<Texture2D>("AEGIS_Textures/"+set+"_Normal");
+                    if(alb){Color tint=Color.Lerp(Color.white,c,.35f);m.color=tint;
+                        if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",tint);
+                        m.mainTexture=alb;m.mainTextureScale=new Vector2(8,8);
+                        if(m.HasProperty("_BaseMap")){m.SetTexture("_BaseMap",alb);m.SetTextureScale("_BaseMap",new Vector2(8,8));}
+                        if(nor&&m.HasProperty("_BumpMap")){m.SetTexture("_BumpMap",nor);
+                            m.SetTextureScale("_BumpMap",new Vector2(8,8));m.EnableKeyword("_NORMALMAP");}}
+                }
                 palette.Add(c,m);
             }
             obj.GetComponent<Renderer>().sharedMaterial=m;

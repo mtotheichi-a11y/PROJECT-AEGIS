@@ -33,8 +33,41 @@ namespace AegisWorld
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", c * emission);
             }
+            ApplyTexture(m, c);
             if (emission <= 0) Cache[c] = m;
             return m;
+        }
+
+        // CC0-/Detail-Texturen (Resources/AEGIS_Textures) nach Farbrolle zuordnen.
+        private static void ApplyTexture(Material m, Color c)
+        {
+            string set = null; float tile = 3f;
+            bool Near(Color a, float e = .06f) =>
+                Mathf.Abs(c.r - a.r) < e && Mathf.Abs(c.g - a.g) < e && Mathf.Abs(c.b - a.b) < e;
+            if (Near(Wall) || Near(WallDark) || Near(Concrete) || Near(new Color(.45f, .50f, .42f))) set = "Concrete";
+            else if (Near(Roof)) { set = "Roof"; tile = 4f; }
+            else if (Near(Steel)) set = "Metal";
+            else if (Near(new Color(.32f, .38f, .28f)) || Near(new Color(.22f, .27f, .20f)) ||
+                     Near(new Color(.58f, .52f, .38f))) { set = "VehicleCamo"; tile = 2f; }
+            else if (Near(new Color(.07f, .08f, .09f))) { set = "Asphalt"; tile = 5f; }
+            if (set == null) return;
+            var alb = Resources.Load<Texture2D>("AEGIS_Textures/" + set + "_Albedo");
+            var nor = Resources.Load<Texture2D>("AEGIS_Textures/" + set + "_Normal");
+            var ms = Resources.Load<Texture2D>("AEGIS_Textures/" + set + "_MetallicSmoothness");
+            if (!alb) return;
+            // Albedo bringt die Farbe, Tint nur noch leicht mischen (sonst zu dunkel).
+            Color tint = Color.Lerp(Color.white, c, .30f);
+            m.color = tint;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tint);
+            m.mainTexture = alb; m.mainTextureScale = new Vector2(tile, tile);
+            if (m.HasProperty("_BaseMap"))
+            { m.SetTexture("_BaseMap", alb); m.SetTextureScale("_BaseMap", new Vector2(tile, tile)); }
+            if (nor && m.HasProperty("_BumpMap"))
+            { m.SetTexture("_BumpMap", nor); m.SetTextureScale("_BumpMap", new Vector2(tile, tile));
+              m.SetFloat("_BumpScale", .8f); m.EnableKeyword("_NORMALMAP"); }
+            if (ms && m.HasProperty("_MetallicGlossMap"))
+            { m.SetTexture("_MetallicGlossMap", ms); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+              if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 1f); }
         }
 
         public static Transform Part(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale,
