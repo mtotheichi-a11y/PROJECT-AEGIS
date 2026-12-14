@@ -81,6 +81,48 @@ namespace AegisWorld
             return mat;
         }
 
+        private static Material particleMaterial;
+
+        /// <summary>Weiche runde Partikel-Textur (radialer Verlauf) statt eckiger Quads.
+        /// Farbe kommt aus startColor des ParticleSystems, Material bleibt weiss.</summary>
+        internal static Material ParticleMat()
+        {
+            if (particleMaterial) return particleMaterial;
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
+            {
+                name = "AEGIS Soft Particle",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (x + .5f) / n * 2f - 1f;
+                float dy = (y + .5f) / n * 2f - 1f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(1f - d);
+                a = a * a * (3f - 2f * a); // Smoothstep: weicher Rand
+                pixels[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            bool urp = GraphicsSettings.currentRenderPipeline != null;
+            Shader shader = Shader.Find(urp ? "Universal Render Pipeline/Particles/Unlit"
+                                            : "Particles/Standard Unlit")
+                            ?? Shader.Find("Sprites/Default");
+            particleMaterial = new Material(shader) { name = "AEGIS Soft Particle", color = Color.white };
+            if (particleMaterial.HasProperty("_BaseMap")) particleMaterial.SetTexture("_BaseMap", tex);
+            if (particleMaterial.HasProperty("_MainTex")) particleMaterial.SetTexture("_MainTex", tex);
+            if (particleMaterial.HasProperty("_BaseColor")) particleMaterial.SetColor("_BaseColor", Color.white);
+            if (particleMaterial.HasProperty("_Surface")) particleMaterial.SetFloat("_Surface", 1f);
+            if (particleMaterial.HasProperty("_Blend")) particleMaterial.SetFloat("_Blend", 0f); // Alpha
+            if (particleMaterial.HasProperty("_ZWrite")) particleMaterial.SetFloat("_ZWrite", 0f);
+            particleMaterial.renderQueue = 3000;
+            return particleMaterial;
+        }
+
         private static Transform FindBone(GameObject actor, params string[] names)
         {
             var all = actor.GetComponentsInChildren<Transform>(true);
@@ -436,7 +478,7 @@ namespace AegisWorld
                 var emission = ps.emission; emission.enabled = false;
                 var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = .06f;
                 var renderer = ps.GetComponent<ParticleSystemRenderer>();
-                renderer.sharedMaterial = AegisCombatFx.Mat(Color.white, 0f, true);
+                renderer.sharedMaterial = AegisCombatFx.ParticleMat();
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 sparkPool.Add(ps);
             }
@@ -491,7 +533,7 @@ namespace AegisWorld
                 velocity.y = new ParticleSystem.MinMaxCurve(-13f);
                 velocity.x = new ParticleSystem.MinMaxCurve(-1.2f);
                 var renderer = rain.GetComponent<ParticleSystemRenderer>();
-                renderer.sharedMaterial = AegisCombatFx.Mat(Color.white, 0f, true);
+                renderer.sharedMaterial = AegisCombatFx.ParticleMat();
                 renderer.renderMode = ParticleSystemRenderMode.Stretch;
                 renderer.velocityScale = .06f;
                 renderer.lengthScale = 2.2f;

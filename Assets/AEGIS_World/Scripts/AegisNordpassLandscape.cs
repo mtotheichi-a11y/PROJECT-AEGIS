@@ -308,7 +308,7 @@ namespace AegisWorld
             main.playOnAwake = true;
             main.startLifetime = 3.2f;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(.05f, .13f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.03f, .08f);
             main.maxParticles = 700;
             main.startColor = new Color(.96f, .98f, 1f, .85f);
             main.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -322,7 +322,7 @@ namespace AegisWorld
             velocity.y = new ParticleSystem.MinMaxCurve(-2.6f);
             velocity.x = new ParticleSystem.MinMaxCurve(-.7f);
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = AegisCombatFx.Mat(Color.white, 0f, true);
+            renderer.sharedMaterial = AegisCombatFx.ParticleMat();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             ps.Play();
         }
@@ -418,7 +418,7 @@ namespace AegisWorld
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(1.5f, .18f, .25f);
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = AegisCombatFx.Mat(Color.white, 0f, true);
+            renderer.sharedMaterial = AegisCombatFx.ParticleMat();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             ps.Play();
             return ps;

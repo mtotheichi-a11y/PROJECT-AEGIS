@@ -48,24 +48,45 @@ namespace AegisWorld
         public static Transform Sign(Transform parent, Vector3 pos, float yaw, string text, Color band)
         {
             var t = Root(parent, "Schild " + text, pos, yaw);
-            Box(t, "Pfosten", new Vector3(-.55f, .75f, 0), new Vector3(.08f, 1.5f, .08f), AegisBuildings.Steel, .55f);
-            Box(t, "Pfosten", new Vector3(.55f, .75f, 0), new Vector3(.08f, 1.5f, .08f), AegisBuildings.Steel, .55f);
-            Box(t, "Tafel", new Vector3(0, 1.55f, 0), new Vector3(1.7f, .52f, .07f), AegisBuildings.WallDark, .45f);
-            Box(t, "Farbband", new Vector3(0, 1.76f, -.045f), new Vector3(1.7f, .12f, .03f), band, .5f, .55f);
-            Text(t, text, new Vector3(0, 1.48f, -.07f), .16f, White);
+            Box(t, "Pfosten", new Vector3(-.48f, .62f, 0), new Vector3(.07f, 1.24f, .07f), AegisBuildings.Steel, .55f);
+            Box(t, "Pfosten", new Vector3(.48f, .62f, 0), new Vector3(.07f, 1.24f, .07f), AegisBuildings.Steel, .55f);
+            Box(t, "Tafel", new Vector3(0, 1.32f, 0), new Vector3(1.45f, .44f, .06f), AegisBuildings.WallDark, .45f);
+            Box(t, "Farbband", new Vector3(0, 1.50f, -.04f), new Vector3(1.45f, .10f, .03f), band, .5f, .55f);
+            Box(t, "Farbband Rueckseite", new Vector3(0, 1.50f, .04f), new Vector3(1.45f, .10f, .03f), band, .5f, .55f);
+            Text(t, text, new Vector3(0, 1.27f, -.055f), .13f, White, 1.32f);
             return t;
         }
 
-        private static void Text(Transform parent, string text, Vector3 pos, float size, Color color)
+        // size = gewuenschte Buchstabenhoehe in Metern, maxWidth = Tafelbreite.
+        // Unity rechnet TextMesh-Welthoehe als characterSize * fontSize / 10:
+        // characterSize .16 bei fontSize 64 ergab ~1 m hohe Riesenbuchstaben.
+        // Beschriftung wird beidseitig erzeugt (Vorder- und Rueckseite der Tafel),
+        // damit sie aus jeder Blickrichtung lesbar und nie spiegelverkehrt ist.
+        // pos.z zeigt die Vorderseite an (Vorzeichen = Aussenseite der Tafel).
+        private static void Text(Transform parent, string text, Vector3 pos, float size, Color color,
+            float maxWidth = 1.6f)
+        {
+            float fit = Mathf.Min(size, maxWidth / Mathf.Max(1, text.Length) / .62f);
+            float side = pos.z >= 0f ? 1f : -1f;
+            TextSide(parent, text, pos, fit, color, side);
+            Vector3 back = pos;
+            back.z = pos.z - side * .13f;
+            TextSide(parent, text, back, fit, color, -side);
+        }
+
+        private static void TextSide(Transform parent, string text, Vector3 pos, float height,
+            Color color, float facing)
         {
             var go = new GameObject("Beschriftung");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
-            go.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            // TextMesh-Vorderseite zeigt nach +Z; bei facing -1 um 180 Grad drehen.
+            go.transform.localRotation = Quaternion.Euler(0, facing >= 0f ? 0f : 180f, 0);
+            go.transform.localScale = Vector3.one;
             var mesh = go.AddComponent<TextMesh>();
             mesh.text = text;
-            mesh.characterSize = size;
             mesh.fontSize = 64;
+            mesh.characterSize = height * 10f / mesh.fontSize;
             mesh.anchor = TextAnchor.MiddleCenter;
             mesh.alignment = TextAlignment.Center;
             mesh.color = color;
@@ -75,7 +96,11 @@ namespace AegisWorld
             {
                 mesh.font = font;
                 var renderer = go.GetComponent<MeshRenderer>();
-                if (renderer) renderer.sharedMaterial = font.material;
+                if (renderer)
+                {
+                    renderer.sharedMaterial = font.material;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
             }
         }
 
@@ -285,7 +310,7 @@ namespace AegisWorld
             Box(t, "Schildtafel", new Vector3(0, 2.28f, .62f), new Vector3(1.9f, .42f, .07f),
                 AegisBuildings.WallDark, .45f);
             Box(t, "Schildband", new Vector3(0, 2.44f, .67f), new Vector3(1.9f, .1f, .03f), band, .5f, .7f);
-            Text(t, label, new Vector3(0, 2.22f, .70f), .15f, White);
+            Text(t, label, new Vector3(0, 2.22f, .70f), .13f, White, 1.72f);
             Box(t, "Accentlicht", new Vector3(0, 2.02f, .55f), new Vector3(1.5f, .07f, .07f),
                 band, .5f, 1.5f);
             Box(t, "Rückwand", new Vector3(0, 1.1f, -.95f), new Vector3(2.1f, 2.2f, .1f),
@@ -420,12 +445,12 @@ namespace AegisWorld
             TireStack(t, new Vector3(3.6f, 0, -8.9f), 30);
 
             // Schilder mit NATO-Begriffen an Straße und Stationen
-            Sign(t, new Vector3(-6.4f, 0, -2.2f), 180, "STÜTZPUNKT NORD", AegisBuildings.Accent);
-            Sign(t, new Vector3(6.4f, 0, -2.2f), 180, "GEFECHTSSTAND · CP", AegisBuildings.Accent);
-            Sign(t, new Vector3(-6.4f, 0, 4.2f), 180, "VERSORGUNG · S4", Sand);
-            Sign(t, new Vector3(6.4f, 0, 7.2f), 180, "SANITÄT · MEDEVAC", Red);
-            Sign(t, new Vector3(-6.4f, 0, 10.2f), 180, "AUFKLÄRUNG · ISTAR", AegisBuildings.Accent);
-            Sign(t, new Vector3(6.4f, 0, 13.2f), 180, "WERKSTATT", AegisBuildings.Warning);
+            Sign(t, new Vector3(-8.1f, 0, -2.2f), 180, "STÜTZPUNKT NORD", AegisBuildings.Accent);
+            Sign(t, new Vector3(8.1f, 0, -2.2f), 180, "GEFECHTSSTAND · CP", AegisBuildings.Accent);
+            Sign(t, new Vector3(-8.1f, 0, 4.2f), 180, "VERSORGUNG · S4", Sand);
+            Sign(t, new Vector3(8.1f, 0, 7.2f), 180, "SANITÄT · MEDEVAC", Red);
+            Sign(t, new Vector3(-8.1f, 0, 10.2f), 180, "AUFKLÄRUNG · ISTAR", AegisBuildings.Accent);
+            Sign(t, new Vector3(8.1f, 0, 13.2f), 180, "WERKSTATT", AegisBuildings.Warning);
 
             // Vegetation außerhalb der Plattform / an Gebäuden
             Vector3[] bushes =
