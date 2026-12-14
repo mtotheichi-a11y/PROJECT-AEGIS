@@ -81,6 +81,9 @@ namespace AegisWorld
             AegisVehicles.Truck(t, new Vector3(-4.6f, 0, 7f), 180);
             AegisVehicles.Apc(t, new Vector3(4.5f, 0, 12f), 0);
             AegisVehicles.Humvee(t, new Vector3(-4.6f, 0, -1f), 180);
+
+            // Props/Stationsdetails: Laufbereich bleibt frei, Stationen erkennbar
+            AegisProps.FillBase(t);
         }
 
         public static void DecorateHeadquarters(Transform root)
@@ -98,6 +101,7 @@ namespace AegisWorld
             AegisVehicles.Apc(t, new Vector3(13.8f, 0, -4f), 180);
             AegisBuildings.StreetLamp(t, new Vector3(-12.4f, 0, 0), 90);
             AegisBuildings.StreetLamp(t, new Vector3(12.4f, 0, 0), -90);
+            AegisProps.FillHeadquarters(t);
         }
     }
 }
