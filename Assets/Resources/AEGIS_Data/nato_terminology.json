@@ -1,0 +1,1087 @@
+{
+ "version": 1,
+ "stand": "2026-12-14",
+ "quelle": "Kuratierte NATO-/Bundeswehr-Terminologie für PROJECT AEGIS, keine amtliche Vorschrift",
+ "eintraege": [
+  {
+   "id": "or1",
+   "de": "Soldat / Gefreiter (OR-1/2)",
+   "en": "Private (OR-1/2)",
+   "abkuerzung": "OR-1",
+   "kategorie": "Dienstgrade",
+   "definition_de": "NATO-Dienstgradgruppe Mannschaften, Einstiegsebene.",
+   "verwendung": "Teammitglieder ohne Führungsrolle"
+  },
+  {
+   "id": "or5",
+   "de": "Feldwebel (OR-5/6)",
+   "en": "Sergeant (OR-5/6)",
+   "abkuerzung": "OR-5",
+   "kategorie": "Dienstgrade",
+   "definition_de": "Unteroffizier mit Portepee, führt Gruppe/Zugtrupp.",
+   "verwendung": "Truppführer im Spiel"
+  },
+  {
+   "id": "or7",
+   "de": "Hauptfeldwebel (OR-7/8)",
+   "en": "Master Sergeant (OR-7/8)",
+   "abkuerzung": "OR-7",
+   "kategorie": "Dienstgrade",
+   "definition_de": "Erfahrener Unteroffizier, Kompaniefeldwebel-Ebene.",
+   "verwendung": "Spieß / Versorgungsrolle"
+  },
+  {
+   "id": "or9",
+   "de": "Oberstabsfeldwebel (OR-9)",
+   "en": "Sergeant Major (OR-9)",
+   "abkuerzung": "OR-9",
+   "kategorie": "Dienstgrade",
+   "definition_de": "Höchster Unteroffizierdienstgrad.",
+   "verwendung": "Berater der Führung"
+  },
+  {
+   "id": "of1",
+   "de": "Leutnant / Oberleutnant (OF-1)",
+   "en": "Lieutenant (OF-1)",
+   "abkuerzung": "OF-1",
+   "kategorie": "Dienstgrade",
+   "definition_de": "Offizier, führt Zug.",
+   "verwendung": "Zugführer"
+  },
+  {
+   "id": "of2",
+   "de": "Hauptmann (OF-2)",
+   "en": "Captain (OF-2)",
+   "abkuerzung": "OF-2",
+   "kategorie": "Dienstgrade",
+   "definition_de": "Offizier, führt Kompanie.",
+   "verwendung": "Kompaniechef"
+  },
+  {
+   "id": "of3",
+   "de": "Major (OF-3)",
+   "en": "Major (OF-3)",
+   "abkuerzung": "OF-3",
+   "kategorie": "Dienstgrade",
+   "definition_de": "Stabsoffizier, Bataillonsstab.",
+   "verwendung": "Stabsarbeit im Gefechtsstand"
+  },
+  {
+   "id": "of4",
+   "de": "Oberstleutnant (OF-4)",
+   "en": "Lieutenant Colonel (OF-4)",
+   "abkuerzung": "OF-4",
+   "kategorie": "Dienstgrade",
+   "definition_de": "Führt Bataillon.",
+   "verwendung": "Bataillonskommandeur"
+  },
+  {
+   "id": "of5",
+   "de": "Oberst (OF-5)",
+   "en": "Colonel (OF-5)",
+   "abkuerzung": "OF-5",
+   "kategorie": "Dienstgrade",
+   "definition_de": "Führt Regiment/Brigadestab.",
+   "verwendung": "Regiments-/Brigadeebene"
+  },
+  {
+   "id": "of6",
+   "de": "Brigadegeneral (OF-6)",
+   "en": "Brigadier General (OF-6)",
+   "abkuerzung": "OF-6",
+   "kategorie": "Dienstgrade",
+   "definition_de": "General, führt Brigade.",
+   "verwendung": "Brigadekommandeur"
+  },
+  {
+   "id": "trupp",
+   "de": "Trupp",
+   "en": "Team / Squad element",
+   "abkuerzung": "Trp",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Kleinste Einheit, wenige Soldaten.",
+   "verwendung": "Spieler-Trupp"
+  },
+  {
+   "id": "gruppe",
+   "de": "Gruppe",
+   "en": "Squad / Section",
+   "abkuerzung": "Grp",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Etwa 8-12 Soldaten, vom Gruppenführer geführt.",
+   "verwendung": "Basis-Einheit im Kampf"
+  },
+  {
+   "id": "zug",
+   "de": "Zug",
+   "en": "Platoon",
+   "abkuerzung": "Zg",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Mehrere Gruppen, vom Zugführer geführt.",
+   "verwendung": "Verstärkung / Patrouille"
+  },
+  {
+   "id": "kompanie",
+   "de": "Kompanie",
+   "en": "Company",
+   "abkuerzung": "Kp",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Mehrere Züge, vom Kompaniechef geführt.",
+   "verwendung": "Stützpunktbesatzung"
+  },
+  {
+   "id": "bataillon",
+   "de": "Bataillon",
+   "en": "Battalion",
+   "abkuerzung": "Btl",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Mehrere Kompanien, Gefechtsstand und Stab.",
+   "verwendung": "Einsatzverband Nordpass"
+  },
+  {
+   "id": "brigade",
+   "de": "Brigade",
+   "en": "Brigade",
+   "abkuerzung": "Brig",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Mehrere Bataillone, eigene Stabsabteilungen.",
+   "verwendung": "Höhere Führungsebene"
+  },
+  {
+   "id": "division",
+   "de": "Division",
+   "en": "Division",
+   "abkuerzung": "Div",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Großverband aus mehreren Brigaden.",
+   "verwendung": "Kampagnenrahmen"
+  },
+  {
+   "id": "kampfgruppe",
+   "de": "Kampfgruppe",
+   "en": "Task Force / Battlegroup",
+   "abkuerzung": "KG",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Auftragsbezogen zusammengestellter Verband.",
+   "verwendung": "Missionstrupp"
+  },
+  {
+   "id": "versorgungseinheit",
+   "de": "Versorgungseinheit",
+   "en": "Logistics unit",
+   "abkuerzung": "VersEinh",
+   "kategorie": "Einheiten und Verbände",
+   "definition_de": "Stellt Versorgung, Transport und Instandsetzung sicher.",
+   "verwendung": "Vorratsecke / Werkstatt"
+  },
+  {
+   "id": "s1",
+   "de": "Personal (S1/G1/J1)",
+   "en": "Personnel (S1/G1/J1)",
+   "abkuerzung": "S1",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Stabsabteilung Personal: Stärke, Ersatz, Betreuung.",
+   "verwendung": "Teamstärke und Verluste"
+  },
+  {
+   "id": "s2",
+   "de": "Militärisches Nachrichtenwesen (S2/G2/J2)",
+   "en": "Intelligence (S2/G2/J2)",
+   "abkuerzung": "S2",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Stabsabteilung Aufklärung und Feindlage.",
+   "verwendung": "Gegnerarchiv / Aufklärung"
+  },
+  {
+   "id": "s3",
+   "de": "Führung und Einsatz (S3/G3/J3)",
+   "en": "Operations (S3/G3/J3)",
+   "abkuerzung": "S3",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Stabsabteilung für Planung und Führung laufender Operationen.",
+   "verwendung": "Einsatzsteuerung"
+  },
+  {
+   "id": "s4",
+   "de": "Logistik (S4/G4/J4)",
+   "en": "Logistics (S4/G4/J4)",
+   "abkuerzung": "S4",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Stabsabteilung Versorgung und Material.",
+   "verwendung": "Nahrung, Metall, Medizin"
+  },
+  {
+   "id": "s5",
+   "de": "Planung (S5/G5/J5)",
+   "en": "Plans (S5/G5/J5)",
+   "abkuerzung": "S5",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Stabsabteilung für künftige Operationen und Pläne.",
+   "verwendung": "Kampagnenplanung"
+  },
+  {
+   "id": "s6",
+   "de": "Führungsunterstützung / CIS (S6/G6/J6)",
+   "en": "CIS (S6/G6/J6)",
+   "abkuerzung": "S6",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Fernmelde- und Informationssysteme, Funk und IT.",
+   "verwendung": "Funk / Terminal"
+  },
+  {
+   "id": "j7",
+   "de": "Ausbildung und Übung (J7)",
+   "en": "Training (J7)",
+   "abkuerzung": "J7",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Stabsabteilung Ausbildung, Übung und Lessons Learned.",
+   "verwendung": "Trainingsmissionen"
+  },
+  {
+   "id": "j8",
+   "de": "Finanzen und Ressourcen (J8)",
+   "en": "Finance (J8)",
+   "abkuerzung": "J8",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Stabsabteilung Haushalt und Ressourcensteuerung.",
+   "verwendung": "Ressourcenverwaltung"
+  },
+  {
+   "id": "j9",
+   "de": "Zivil-militärische Zusammenarbeit (J9)",
+   "en": "CIMIC (J9)",
+   "abkuerzung": "J9",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Zusammenarbeit mit zivilen Stellen und Bevölkerung.",
+   "verwendung": "Partnernationen / Orte"
+  },
+  {
+   "id": "gefechtsstand",
+   "de": "Gefechtsstand",
+   "en": "Command Post",
+   "abkuerzung": "CP",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Ort, von dem aus ein Verband geführt wird.",
+   "verwendung": "Basis-Ausbau im Spiel"
+  },
+  {
+   "id": "hauptgefechtsstand",
+   "de": "Hauptgefechtsstand",
+   "en": "Main Command Post",
+   "abkuerzung": "Main CP",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Hauptstandort des Stabes einer Führungsebene.",
+   "verwendung": "Zentrale Stufe"
+  },
+  {
+   "id": "lagebild",
+   "de": "Gemeinsames Lagebild",
+   "en": "Common Operational Picture",
+   "abkuerzung": "COP",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Gemeinsame, aktuelle Darstellung der Lage für alle Beteiligten.",
+   "verwendung": "Karte Nordpass"
+  },
+  {
+   "id": "fuehrung",
+   "de": "Führung",
+   "en": "Command and Control",
+   "abkuerzung": "C2",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Führen von Kräften durch Befehle, Meldungen und Kontrolle.",
+   "verwendung": "Spielsteuerung"
+  },
+  {
+   "id": "befehl",
+   "de": "Befehl",
+   "en": "Order",
+   "abkuerzung": "Bef",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Verbindliche Anweisung eines Vorgesetzten.",
+   "verwendung": "Missionsziele"
+  },
+  {
+   "id": "einsatzbefehl",
+   "de": "Einsatzbefehl",
+   "en": "Operation Order",
+   "abkuerzung": "OPORD",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Befehl für eine Operation, Format nach STANAG 2019.",
+   "verwendung": "Einsatz starten"
+  },
+  {
+   "id": "fragmentbefehl",
+   "de": "Fragmentbefehl / Änderungsbefehl",
+   "en": "Fragmentary Order",
+   "abkuerzung": "FRAGORD",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Änderung oder Ergänzung eines bestehenden Einsatzbefehls.",
+   "verwendung": "Missionsänderung"
+  },
+  {
+   "id": "warnbefehl",
+   "de": "Vorbefehl / Warnbefehl",
+   "en": "Warning Order",
+   "abkuerzung": "WARNORD",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Frühe Ankündigung eines kommenden Befehls zur Vorbereitung.",
+   "verwendung": "Missionsvorschau"
+  },
+  {
+   "id": "lagebesprechung",
+   "de": "Lagebesprechung",
+   "en": "Situation Briefing",
+   "abkuerzung": "Brief",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Besprechung der aktuellen Lage und Absicht.",
+   "verwendung": "Briefing vor Einsatz"
+  },
+  {
+   "id": "absicht",
+   "de": "Absicht des Kommandeurs",
+   "en": "Commander's Intent",
+   "abkuerzung": "Intent",
+   "kategorie": "Stab und Führung",
+   "definition_de": "Zweck und gewünschtes Endresultat einer Operation.",
+   "verwendung": "Zielanzeige im HUD"
+  },
+  {
+   "id": "istar",
+   "de": "Aufklärung und Überwachung",
+   "en": "Intelligence, Surveillance, Target Acquisition and Reconnaissance",
+   "abkuerzung": "ISTAR",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Gesamtheit der Aufklärungs- und Überwachungsmittel.",
+   "verwendung": "Radar / Gegnererkennung"
+  },
+  {
+   "id": "aufklaerung",
+   "de": "Aufklärung",
+   "en": "Reconnaissance",
+   "abkuerzung": "Aufkl",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Gewinnen von Informationen über Feind und Gelände.",
+   "verwendung": "Orte erkunden"
+  },
+  {
+   "id": "feindlage",
+   "de": "Feindlage",
+   "en": "Enemy Situation",
+   "abkuerzung": "Feindlage",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Bekannte Kräfte, Absichten und Fähigkeiten des Gegners.",
+   "verwendung": "Gegnerarchiv"
+  },
+  {
+   "id": "eigene-lage",
+   "de": "Eigene Lage",
+   "en": "Friendly Situation",
+   "abkuerzung": "Eigene Lage",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Kräfte, Zustand und Absichten der eigenen Seite.",
+   "verwendung": "Teamstatus"
+  },
+  {
+   "id": "sitrep",
+   "de": "Lagemeldung",
+   "en": "Situation Report",
+   "abkuerzung": "SITREP",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Regelmäßige Meldung zur aktuellen Lage.",
+   "verwendung": "Einsatzprotokoll"
+  },
+  {
+   "id": "spotrep",
+   "de": "Sofortmeldung",
+   "en": "Spot Report",
+   "abkuerzung": "SPOTREP",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Sofortige Meldung eines wichtigen Ereignisses.",
+   "verwendung": "Kampfhinweise"
+  },
+  {
+   "id": "metttc",
+   "de": "Lagefaktoren",
+   "en": "Mission, Enemy, Terrain, Troops, Time, Civil considerations",
+   "abkuerzung": "METT-TC",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Faktoren zur Beurteilung der Lage vor einer Entscheidung.",
+   "verwendung": "Missionsplanung"
+  },
+  {
+   "id": "ooda",
+   "de": "Entscheidungskreislauf",
+   "en": "Observe, Orient, Decide, Act",
+   "abkuerzung": "OODA",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Beobachten, Orientieren, Entscheiden, Handeln im Kreislauf.",
+   "verwendung": "Kampfreaktion"
+  },
+  {
+   "id": "sensor",
+   "de": "Sensor",
+   "en": "Sensor",
+   "abkuerzung": "Sensor",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Gerät zur Erfassung von Zielen oder Bewegungen.",
+   "verwendung": "Radar"
+  },
+  {
+   "id": "drohne",
+   "de": "Unbemanntes Luftfahrzeug",
+   "en": "Unmanned Aerial Vehicle",
+   "abkuerzung": "UAV",
+   "kategorie": "Aufklärung und Lage",
+   "definition_de": "Fluggerät ohne Besatzung, oft zur Aufklärung.",
+   "verwendung": "Aufklärungsdrohne"
+  },
+  {
+   "id": "feuerunterstuetzung",
+   "de": "Feuerunterstützung",
+   "en": "Fire Support",
+   "abkuerzung": "FS",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Feuer von Artillerie, Mörsern und Luftkräften zur Unterstützung.",
+   "verwendung": "Spezialfähigkeiten"
+  },
+  {
+   "id": "artillerie",
+   "de": "Artillerie",
+   "en": "Artillery",
+   "abkuerzung": "Art",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Steilfeuerwaffen für indirektes Feuer auf Distanz.",
+   "verwendung": "Fernfeuer"
+  },
+  {
+   "id": "moerser",
+   "de": "Mörser",
+   "en": "Mortar",
+   "abkuerzung": "Mrs",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Steilfeuerwaffe auf kurze bis mittlere Distanz.",
+   "verwendung": "Unterstützungsfeuer"
+  },
+  {
+   "id": "direktfeuer",
+   "de": "Direktes Feuer",
+   "en": "Direct Fire",
+   "abkuerzung": "DF",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Feuer mit Sichtlinie auf das Ziel.",
+   "verwendung": "Schusswechsel"
+  },
+  {
+   "id": "indirektfeuer",
+   "de": "Indirektes Feuer",
+   "en": "Indirect Fire",
+   "abkuerzung": "IDF",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Feuer ohne Sichtlinie, über Beobachter gelenkt.",
+   "verwendung": "Artillerieschläge"
+  },
+  {
+   "id": "deckung",
+   "de": "Deckung",
+   "en": "Cover",
+   "abkuerzung": "Deckung",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Schutz vor Feuer und Sicht des Gegners.",
+   "verwendung": "Deckungsmechanik"
+  },
+  {
+   "id": "tarnung",
+   "de": "Tarnung",
+   "en": "Camouflage",
+   "abkuerzung": "Tarn",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Verbergen von Kräften und Material vor Entdeckung.",
+   "verwendung": "Night-Outfits"
+  },
+  {
+   "id": "flanke",
+   "de": "Flanke",
+   "en": "Flank",
+   "abkuerzung": "Flanke",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Seite einer Formation oder Stellung.",
+   "verwendung": "Flankenangriff"
+  },
+  {
+   "id": "rueckzug",
+   "de": "Rückzug / Absetzen",
+   "en": "Withdrawal",
+   "abkuerzung": "Absetzen",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Geordnetes Lösen vom Feind.",
+   "verwendung": "Einsatz abbrechen"
+  },
+  {
+   "id": "sichern",
+   "de": "Sichern",
+   "en": "Secure / Guard",
+   "abkuerzung": "Sichern",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Schutz von Kräften, Räumen oder Objekten.",
+   "verwendung": "Stützpunkt sichern"
+  },
+  {
+   "id": "halten",
+   "de": "Halten",
+   "en": "Hold",
+   "abkuerzung": "Halten",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Eine Stellung oder einen Raum gegen Angriffe behaupten.",
+   "verwendung": "Verteidigungsmission"
+  },
+  {
+   "id": "angriff",
+   "de": "Angriff",
+   "en": "Attack",
+   "abkuerzung": "Angr",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Offensive Aktion zur Vernichtung oder Verdrängung des Feindes.",
+   "verwendung": "Offensivmission"
+  },
+  {
+   "id": "verteidigung",
+   "de": "Verteidigung",
+   "en": "Defence",
+   "abkuerzung": "Vert",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Abwehr eines feindlichen Angriffs aus vorbereiteten Stellungen.",
+   "verwendung": "Arena-Verteidigung"
+  },
+  {
+   "id": "verzögerung",
+   "de": "Verzögerung",
+   "en": "Delay",
+   "abkuerzung": "Verz",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Feindvorgehen verlangsamen und Zeit gewinnen.",
+   "verwendung": "Wellen abwehren"
+  },
+  {
+   "id": "nahkampf",
+   "de": "Nahkampf",
+   "en": "Close Combat",
+   "abkuerzung": "NK",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Kampf auf kurze Distanz.",
+   "verwendung": "Nahkampffähigkeiten"
+  },
+  {
+   "id": "unterdrueckung",
+   "de": "Niederhalten",
+   "en": "Suppression",
+   "abkuerzung": "Niederh",
+   "kategorie": "Feuer und Kampf",
+   "definition_de": "Feind durch Feuer an wirksamer Gegenwehr hindern.",
+   "verwendung": "Feuerfähigkeiten"
+  },
+  {
+   "id": "logistik",
+   "de": "Logistik",
+   "en": "Logistics",
+   "abkuerzung": "Log",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Versorgung, Transport, Instandsetzung und Materialfluss.",
+   "verwendung": "Basiswirtschaft"
+  },
+  {
+   "id": "versorgung",
+   "de": "Versorgung",
+   "en": "Supply / Sustainment",
+   "abkuerzung": "Vers",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Bereitstellung von Verpflegung, Munition, Material und Medizin.",
+   "verwendung": "Nahrung / Medizin"
+  },
+  {
+   "id": "nachschub",
+   "de": "Nachschub",
+   "en": "Resupply",
+   "abkuerzung": "Nachschub",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Ersatz verbrauchter Güter an die Truppe.",
+   "verwendung": "Vorratsecke"
+  },
+  {
+   "id": "instandsetzung",
+   "de": "Instandsetzung",
+   "en": "Maintenance",
+   "abkuerzung": "Inst",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Wartung und Reparatur von Gerät und Fahrzeugen.",
+   "verwendung": "Werkstatt"
+  },
+  {
+   "id": "transport",
+   "de": "Transport",
+   "en": "Transportation",
+   "abkuerzung": "Trsp",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Bewegen von Personal und Material.",
+   "verwendung": "Nordpass-Fahrten"
+  },
+  {
+   "id": "versorgungskette",
+   "de": "Versorgungskette",
+   "en": "Supply Chain",
+   "abkuerzung": "VersKette",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Weg der Güter vom Depot bis zur Truppe.",
+   "verwendung": "Stationsproduktion"
+  },
+  {
+   "id": "depot",
+   "de": "Depot",
+   "en": "Depot",
+   "abkuerzung": "Depot",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Lager für Material und Versorgungsgüter.",
+   "verwendung": "Lager / Inventar"
+  },
+  {
+   "id": "munitionsversorgung",
+   "de": "Munitionsversorgung",
+   "en": "Ammunition Supply",
+   "abkuerzung": "MunVers",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Bereitstellung und Nachführung von Munition.",
+   "verwendung": "Ausrüstung"
+  },
+  {
+   "id": "betriebsstoff",
+   "de": "Betriebsstoffversorgung",
+   "en": "Fuel Supply",
+   "abkuerzung": "POL",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Versorgung mit Kraft- und Schmierstoffen.",
+   "verwendung": "Fahrzeugbetrieb"
+  },
+  {
+   "id": "bergung",
+   "de": "Bergung",
+   "en": "Recovery",
+   "abkuerzung": "Bergung",
+   "kategorie": "Logistik und Versorgung",
+   "definition_de": "Herauslösen von Material und Verwundeten aus Gefahr.",
+   "verwendung": "Orte bergen"
+  },
+  {
+   "id": "sanitaet",
+   "de": "Sanitätsdienst",
+   "en": "Medical Service",
+   "abkuerzung": "San",
+   "kategorie": "Sanität",
+   "definition_de": "Medizinische Versorgung der Truppe.",
+   "verwendung": "Sanitätsstation"
+  },
+  {
+   "id": "medevac",
+   "de": "Verwundetentransport mit Sanitätsmitteln",
+   "en": "Medical Evacuation",
+   "abkuerzung": "MEDEVAC",
+   "kategorie": "Sanität",
+   "definition_de": "Transport Verwundeter mit medizinischer Betreuung unterwegs.",
+   "verwendung": "Verwundete evakuieren"
+  },
+  {
+   "id": "casevac",
+   "de": "Verwundetentransport ohne Sanitätsausstattung",
+   "en": "Casualty Evacuation",
+   "abkuerzung": "CASEVAC",
+   "kategorie": "Sanität",
+   "definition_de": "Transport Verwundeter mit nicht dafür ausgestatteten Mitteln.",
+   "verwendung": "Notfalltransport"
+  },
+  {
+   "id": "triage",
+   "de": "Sichtung",
+   "en": "Triage",
+   "abkuerzung": "Triage",
+   "kategorie": "Sanität",
+   "definition_de": "Einteilung Verwundeter nach Dringlichkeit der Behandlung.",
+   "verwendung": "Heilprioritäten"
+  },
+  {
+   "id": "verbandplatz",
+   "de": "Verbandplatz",
+   "en": "Aid Station",
+   "abkuerzung": "VerbPl",
+   "kategorie": "Sanität",
+   "definition_de": "Stelle zur Erstversorgung Verwundeter nahe der Truppe.",
+   "verwendung": "Heilstation"
+  },
+  {
+   "id": "lazarett",
+   "de": "Lazarett / Krankenhaus",
+   "en": "Field Hospital",
+   "abkuerzung": "Laz",
+   "kategorie": "Sanität",
+   "definition_de": "Medizinische Einrichtung für stationäre Behandlung.",
+   "verwendung": "Krankenhaus-Ort"
+  },
+  {
+   "id": "erstversorgung",
+   "de": "Erste Hilfe / Erstversorgung",
+   "en": "First Aid",
+   "abkuerzung": "EH",
+   "kategorie": "Sanität",
+   "definition_de": "Sofortmaßnahmen zur Lebensrettung und Stabilisierung.",
+   "verwendung": "Verband einsetzen"
+  },
+  {
+   "id": "verwundeter",
+   "de": "Verwundeter",
+   "en": "Casualty",
+   "abkuerzung": "Verw",
+   "kategorie": "Sanität",
+   "definition_de": "Verletzte Person, die Versorgung benötigt.",
+   "verwendung": "Teamzustand"
+  },
+  {
+   "id": "pionier",
+   "de": "Pionierwesen",
+   "en": "Engineer",
+   "abkuerzung": "Pi",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Bau, Hindernisse, Minenräumung und Geländeverstärkung.",
+   "verwendung": "Bauplätze / Mauern"
+  },
+  {
+   "id": "fernmelde",
+   "de": "Fernmeldetruppe / CIS",
+   "en": "Signals / CIS",
+   "abkuerzung": "Fm",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Funk, Netze und Informationssysteme.",
+   "verwendung": "Einsatzterminal"
+  },
+  {
+   "id": "abc",
+   "de": "ABC-Abwehr",
+   "en": "CBRN Defence",
+   "abkuerzung": "CBRN",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Abwehr chemischer, biologischer, radiologischer und nuklearer Gefahren.",
+   "verwendung": "Schutzausrüstung"
+  },
+  {
+   "id": "luftverteidigung",
+   "de": "Luftverteidigung",
+   "en": "Air Defence",
+   "abkuerzung": "LV",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Abwehr von Luftbedrohungen wie Flugzeugen und Drohnen.",
+   "verwendung": "Flugabwehr"
+  },
+  {
+   "id": "fliegerabwehr",
+   "de": "Flugabwehr",
+   "en": "Anti-Aircraft Defence",
+   "abkuerzung": "Fla",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Waffen gegen Luftziele in niedriger Höhe.",
+   "verwendung": "Turmverteidigung"
+  },
+  {
+   "id": "elektronische-kampffuehrung",
+   "de": "Elektronische Kampfführung",
+   "en": "Electronic Warfare",
+   "abkuerzung": "EW",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Stören, Täuschen und Aufklären im elektromagnetischen Spektrum.",
+   "verwendung": "Störungsfähigkeit"
+  },
+  {
+   "id": "spezialkraefte",
+   "de": "Spezialkräfte",
+   "en": "Special Forces",
+   "abkuerzung": "SF",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Besonders ausgebildete Kräfte für Sonderaufgaben.",
+   "verwendung": "Erik / Spezialrolle"
+  },
+  {
+   "id": "feldjaeger",
+   "de": "Feldjäger / Militärpolizei",
+   "en": "Military Police",
+   "abkuerzung": "MP",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Ordnung, Verkehr und Sicherheit im militärischen Bereich.",
+   "verwendung": "Wachposten"
+  },
+  {
+   "id": "eod",
+   "de": "Kampfmittelbeseitigung",
+   "en": "Explosive Ordnance Disposal",
+   "abkuerzung": "EOD",
+   "kategorie": "Spezialkräfte und Unterstützung",
+   "definition_de": "Entschärfen und Beseitigen von Sprengmitteln.",
+   "verwendung": "Gefahrenräumung"
+  },
+  {
+   "id": "app6",
+   "de": "NATO-Symbole für Lagekarten",
+   "en": "NATO Joint Military Symbology",
+   "abkuerzung": "APP-6",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Standard für militärische Symbole auf Lagekarten.",
+   "verwendung": "Kartenmarker"
+  },
+  {
+   "id": "freund",
+   "de": "Eigene Kräfte (blau)",
+   "en": "Friendly Forces (blue)",
+   "abkuerzung": "Blau",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Eigene und verbündete Kräfte, auf Karten blau dargestellt.",
+   "verwendung": "Teammarker"
+  },
+  {
+   "id": "feind",
+   "de": "Feindkräfte (rot)",
+   "en": "Hostile Forces (red)",
+   "abkuerzung": "Rot",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Gegnerische Kräfte, auf Karten rot dargestellt.",
+   "verwendung": "Gegnermarker"
+  },
+  {
+   "id": "neutral",
+   "de": "Neutrale Kräfte (grün)",
+   "en": "Neutral Forces (green)",
+   "abkuerzung": "Grün",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Weder eigene noch feindliche Kräfte.",
+   "verwendung": "Zivilisten / Orte"
+  },
+  {
+   "id": "unbekannt",
+   "de": "Unbekannte Kräfte (gelb)",
+   "en": "Unknown Forces (yellow)",
+   "abkuerzung": "Gelb",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Kräfte unbekannter Zugehörigkeit.",
+   "verwendung": "Unidentifizierte Kontakte"
+  },
+  {
+   "id": "mgrs",
+   "de": "Militärisches Gitternetz",
+   "en": "Military Grid Reference System",
+   "abkuerzung": "MGRS",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Koordinatensystem für Lagekarten und Meldungen.",
+   "verwendung": "Kartenkoordinaten"
+  },
+  {
+   "id": "phasenlinie",
+   "de": "Phasenlinie",
+   "en": "Phase Line",
+   "abkuerzung": "PL",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Linie zur Steuerung und Meldung des Vorgehens.",
+   "verwendung": "Missionsabschnitte"
+  },
+  {
+   "id": "grenze",
+   "de": "Grenze / Trennlinie",
+   "en": "Boundary",
+   "abkuerzung": "Grenze",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Linie zwischen Verantwortungsbereichen von Verbänden.",
+   "verwendung": "Sektoren"
+  },
+  {
+   "id": "ziel",
+   "de": "Ziel",
+   "en": "Objective",
+   "abkuerzung": "Obj",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Raum oder Objekt, das zu nehmen oder zu halten ist.",
+   "verwendung": "Missionsziel"
+  },
+  {
+   "id": "schwerpunkt",
+   "de": "Schwerpunkt",
+   "en": "Main Effort",
+   "abkuerzung": "Schwerp",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Bereich, in dem die Hauptanstrengung liegt.",
+   "verwendung": "Hauptziel"
+  },
+  {
+   "id": "reserve",
+   "de": "Reserve",
+   "en": "Reserve",
+   "abkuerzung": "Res",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Zurückgehaltene Kräfte für unvorhergesehene Lagen.",
+   "verwendung": "Ersatzteam"
+  },
+  {
+   "id": "lagekarte",
+   "de": "Lagekarte",
+   "en": "Situation Map",
+   "abkuerzung": "Lagekarte",
+   "kategorie": "Karte, Symbole und Lagezeichen",
+   "definition_de": "Karte mit eingetragener eigener und Feindlage.",
+   "verwendung": "Nordpass-Karte"
+  },
+  {
+   "id": "stanag",
+   "de": "Standardisierungsübereinkommen",
+   "en": "Standardization Agreement",
+   "abkuerzung": "STANAG",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "NATO-Dokument zur Vereinheitlichung von Verfahren und Gerät.",
+   "verwendung": "Verfahrensstandards"
+  },
+  {
+   "id": "stanag2019",
+   "de": "Befehlsformat",
+   "en": "Orders Format",
+   "abkuerzung": "STANAG 2019",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Standardformat für Einsatzbefehle der NATO.",
+   "verwendung": "OPORD-Aufbau"
+  },
+  {
+   "id": "stanag6001",
+   "de": "Sprachleistungsprofile",
+   "en": "Language Proficiency Levels",
+   "abkuerzung": "STANAG 6001",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Standard zur Einstufung militärischer Sprachkenntnisse.",
+   "verwendung": "Partnernationen"
+  },
+  {
+   "id": "roe",
+   "de": "Einsatzregeln",
+   "en": "Rules of Engagement",
+   "abkuerzung": "ROE",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Regeln, wann und wie Gewalt angewendet werden darf.",
+   "verwendung": "Kampfregeln"
+  },
+  {
+   "id": "selbstverteidigung",
+   "de": "Selbstverteidigung",
+   "en": "Self-Defence",
+   "abkuerzung": "SV",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Recht zur Abwehr eines unmittelbaren Angriffs.",
+   "verwendung": "Kampfreaktion"
+  },
+  {
+   "id": "verhaeltnismaessigkeit",
+   "de": "Verhältnismäßigkeit",
+   "en": "Proportionality",
+   "abkuerzung": "Verh",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Gewalt nur im angemessenen Verhältnis zum Ziel.",
+   "verwendung": "ROE-Prüfung"
+  },
+  {
+   "id": "kollateralschaden",
+   "de": "Begleitschaden",
+   "en": "Collateral Damage",
+   "abkuerzung": "KollSchaden",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Unbeabsichtigte Schäden an Zivilen oder Objekten.",
+   "verwendung": "Missionsbewertung"
+  },
+  {
+   "id": "lessons-learned",
+   "de": "Erfahrungsauswertung",
+   "en": "Lessons Learned",
+   "abkuerzung": "LL",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Systematisches Lernen aus Einsätzen und Übungen.",
+   "verwendung": "Nachbesprechung"
+  },
+  {
+   "id": "nachbesprechung",
+   "de": "Nachbesprechung",
+   "en": "After Action Review",
+   "abkuerzung": "AAR",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Gemeinsame Auswertung nach einer Aktion.",
+   "verwendung": "Einsatzabschluss"
+  },
+  {
+   "id": "bereitschaft",
+   "de": "Bereitschaft",
+   "en": "Readiness",
+   "abkuerzung": "Ber",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Grad der Einsatzfähigkeit von Kräften und Gerät.",
+   "verwendung": "Teamzustand"
+  },
+  {
+   "id": "alarmierung",
+   "de": "Alarmierung",
+   "en": "Alert",
+   "abkuerzung": "Alarm",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Schnelles Herstellen der Einsatzbereitschaft.",
+   "verwendung": "Verteidigungswarnung"
+  },
+  {
+   "id": "evakuierung",
+   "de": "Evakuierung",
+   "en": "Evacuation",
+   "abkuerzung": "Evak",
+   "kategorie": "Befehle, Meldungen und Verfahren",
+   "definition_de": "Geordnetes Herausführen von Personen aus Gefahr.",
+   "verwendung": "Rettungsmission"
+  },
+  {
+   "id": "cas",
+   "de": "Luftnahunterstützung",
+   "en": "Close Air Support",
+   "abkuerzung": "CAS",
+   "kategorie": "Luft und See",
+   "definition_de": "Luftangriffe nahe eigener Kräfte zur direkten Unterstützung.",
+   "verwendung": "Luftschlag-Fähigkeit"
+  },
+  {
+   "id": "luftueberlegenheit",
+   "de": "Luftüberlegenheit",
+   "en": "Air Superiority",
+   "abkuerzung": "LÜ",
+   "kategorie": "Luft und See",
+   "definition_de": "Kontrolle des Luftraums über dem Einsatzgebiet.",
+   "verwendung": "Luftlage"
+  },
+  {
+   "id": "aufklaerungsflug",
+   "de": "Luftaufklärung",
+   "en": "Air Reconnaissance",
+   "abkuerzung": "LuftAufkl",
+   "kategorie": "Luft und See",
+   "definition_de": "Aufklärung aus der Luft durch Fluggeräte oder Drohnen.",
+   "verwendung": "Kartenerkundung"
+  },
+  {
+   "id": "hubschrauber",
+   "de": "Hubschrauber",
+   "en": "Helicopter",
+   "abkuerzung": "Hubschr",
+   "kategorie": "Luft und See",
+   "definition_de": "Drehflügler für Transport, Aufklärung und Kampf.",
+   "verwendung": "MEDEVAC / Transport"
+  },
+  {
+   "id": "landeplatz",
+   "de": "Landeplatz",
+   "en": "Landing Zone",
+   "abkuerzung": "LZ",
+   "kategorie": "Luft und See",
+   "definition_de": "Ausgewiesene Fläche zum Landen von Luftfahrzeugen.",
+   "verwendung": "Evakuierungspunkt"
+  }
+ ]
+}

@@ -40,7 +40,7 @@ namespace DeadWorld
         {
             Plate(new Rect(0,0,1280,62),Steel);
             Text(new Rect(20,5,280,50),"PROJECT  AEGIS",26,Color.white);
-            Text(new Rect(289,10,306,39),post?"GEFECHTSSTAND":"KARTE   /   NORDPASS",16,Blue);
+            Text(new Rect(289,10,306,39),post?"GEFECHTSSTAND (CP)":"LAGEBILD   /   NORDPASS",16,Blue);
             Text(new Rect(584,10,660,39),$"TAG  {state.day}       NAHRUNG  {state.food}       METALL  {state.metal}       MEDIZIN  {state.med}",16,Soft,true);
         }
         private void Info(string text,float y,float height=52)
@@ -121,7 +121,7 @@ namespace DeadWorld
                 world.SetWeather(state.weather,state.lowQuality);
             }
             GUI.enabled=true;
-            if(Key(new Rect(930,497,327,43),"GEFECHTSSTAND  [B]",Blue)){OpenPost();EndOverlay();return;}
+            if(Key(new Rect(930,497,327,43),"GEFECHTSSTAND (CP)  [B]",Blue)){OpenPost();EndOverlay();return;}
             if(Key(new Rect(930,548,327,42),"NORDPASS FAHREN",Blue)){NewDrive();EndOverlay();return;}
             if(Key(new Rect(930,598,159,42),"STUDIO",Soft)){OpenStudio();EndOverlay();return;}
             if(Key(new Rect(1096,598,161,42),"GEGNER  /  3D",Soft)){OpenGallery();EndOverlay();return;}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
+using AegisWorld;
 
 namespace DeadWorld
 {
@@ -22,9 +23,10 @@ namespace DeadWorld
         private readonly string[] shots = {"Ganzkörper","Halbnah","Porträt"};
         private readonly string[] lights = {"Aurora","Abend","Eis"};
         private readonly string[] moves = {"Atmung","Showtime","Patrouille","Sprint","Bereit","Deckung","Seitgang","Mimik"};
-        private static readonly Color Ink = new(.933f,.966f,1);
-        private static readonly Color Ice = new(.51f,.94f,.91f);
-        private static readonly Color Tint = new(.054f,.109f,.155f,.94f);
+        // Einheitliches Design: Farben kommen aus AegisUiTheme.
+        private static readonly Color Ink = AegisUiTheme.Ink;
+        private static readonly Color Ice = AegisUiTheme.Accent;
+        private static readonly Color Tint = AegisUiTheme.PanelLight;
         private int id, shot, light, move;
         private float angle = 14, zoom = 1, startX;
         private bool spin, drag, hidden;
@@ -256,22 +258,11 @@ namespace DeadWorld
             Frame(false);
         }
 
-        private void Panel(Rect r,Color color)
-        {
-            var before=GUI.color;GUI.color=color;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=before;
-        }
+        private void Panel(Rect r,Color color) => AegisUiTheme.Fill(r,color);
         private void Text(Rect r,string value,int size,Color c,TextAnchor anchor=TextAnchor.MiddleLeft)
-        {
-            label.fontSize=size; label.normal.textColor=c; label.alignment=anchor;
-            GUI.Label(r,value,label);
-        }
+            => AegisUiTheme.Text(r,value,size,c,anchor==TextAnchor.MiddleCenter);
         private bool Button(Rect r,string value,bool selected=false)
-        {
-            bool over=r.Contains(Event.current.mousePosition);
-            Panel(r,selected?Ice:over?new Color(.12f,.29f,.33f):Tint);
-            Text(r,value,17,selected?Color.black:Ink,TextAnchor.MiddleCenter);
-            return GUI.Button(r,GUIContent.none,GUIStyle.none);
-        }
+            => AegisUiTheme.Key(r,value,Ice,selected,17);
         private void Adjust(int step)
         {
             builds[id]=Mathf.Clamp(builds[id]+step,-8,12);
@@ -292,7 +283,7 @@ namespace DeadWorld
             }
             Panel(new Rect(0,0,W,68),new Color(.02f,.045f,.076f,.95f));
             Text(new Rect(28,0,170,67),"A E G I S",28,Ice);
-            if(!Tall) Text(new Rect(193,0,420,67),"DEAD WORLD    /    CHARAKTERSTUDIO",15,Ink);
+            if(!Tall) Text(new Rect(193,0,420,67),"PROJECT AEGIS    /    CHARAKTERSTUDIO",15,Ink);
             if(Button(new Rect(Tall?143:W-567,14,Tall?103:176,40),stage==0?"Neon":stage==1?"Atelier":"Eigene")) NextStage();
             if(Button(new Rect(W-383,14,100,40),"Foto")) hidden=true;
             if(Button(new Rect(W-276,14,110,40),"Zurück")) result=-1;

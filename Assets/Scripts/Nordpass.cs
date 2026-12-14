@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using Object=UnityEngine.Object;
+using AegisWorld;
 
 namespace DeadWorld
 {
@@ -36,8 +37,9 @@ namespace DeadWorld
         private Texture2D portraits, equipment;
         private GUIStyle label;
         private Matrix4x4 original;
-        private static readonly Color Steel=new(.41f,.59f,.76f), Blue=new(.49f,.85f,1),
-            Gold=new(1,.8f,.33f), Soft=new(.76f,.85f,.95f), Panel=new(.028f,.063f,.124f,.95f);
+        // Einheitliches Design: Farben kommen aus AegisUiTheme (docs/DESIGN_TERMINOLOGIE_DE.md).
+        private static readonly Color Steel=AegisUiTheme.AccentDark, Blue=AegisUiTheme.Accent,
+            Gold=AegisUiTheme.Gold, Soft=AegisUiTheme.Muted, Panel=AegisUiTheme.Panel;
         private static readonly Color[] Grades={new(.49f,.77f,1),Gold,new(.4f,.9f,.71f),new(.8f,.56f,1)};
         private static readonly string[] Items={"Schutzweste","Verstärkte Weste","Versorgungsrucksack","Präzisionsmodul"};
         private static readonly string[] Stats={"Leben +10","Leben +30","Reserve +30","Schaden +12 %"};
@@ -58,39 +60,12 @@ namespace DeadWorld
             GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1280f,Screen.height/720f,1));
         }
         private void EndOverlay() => GUI.matrix=original;
-        private static void Fill(Rect r,Color color)
-        {
-            Color prior=GUI.color;
-            GUI.color=color;
-            GUI.DrawTexture(r,Texture2D.whiteTexture);
-            GUI.color=prior;
-        }
-        private static void Plate(Rect r,Color edge)
-        {
-            Fill(r,Panel);
-            Fill(new Rect(r.x+6,r.y,r.width-6,1),edge);
-            Fill(new Rect(r.x,r.y+5,1,r.height-5),edge);
-            Fill(new Rect(r.xMax-1,r.y,1,r.height-6),edge);
-            Fill(new Rect(r.x,r.yMax-1,r.width-6,1),edge);
-            Fill(new Rect(r.x+8,r.y+1,r.width*.52f,2),new Color(edge.r,edge.g,edge.b,.48f));
-        }
+        private static void Fill(Rect r,Color color) => AegisUiTheme.Fill(r,color);
+        private static void Plate(Rect r,Color edge) => AegisUiTheme.Plate(r,edge);
         private void Text(Rect r,string value,int px,Color tint,bool center=false,bool bold=true)
-        {
-            label.fontSize=px;
-            label.alignment=center?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
-            label.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
-            label.normal.textColor=new Color(0,0,0,tint.a);
-            GUI.Label(new Rect(r.x+1,r.y+1,r.width,r.height),value,label);
-            label.normal.textColor=tint;
-            GUI.Label(r,value,label);
-        }
+            => AegisUiTheme.Text(r,value,px,tint,center,bold,label!=null&&label.wordWrap);
         private bool Key(Rect r,string value,Color edge,bool selected=false)
-        {
-            Plate(r,edge);
-            if(selected||r.Contains(Event.current.mousePosition))Fill(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),new Color(.19f,.52f,.8f,.39f));
-            Text(r,value,15,selected?Color.white:edge,true);
-            return GUI.Button(r,GUIContent.none,GUIStyle.none);
-        }
+            => AegisUiTheme.Key(r,value,edge,selected);
         private static void Art(Texture2D atlas,int index,Rect r,Color edge,bool dim=false)
         {
             Plate(r,edge);
@@ -100,13 +75,7 @@ namespace DeadWorld
                 new Rect((index%4)*.25f+.003f,(3-index/4)*.25f+.003f,.244f,.244f));
             GUI.color=prior;
         }
-        private static void Bar(Rect r,float fraction,Color col)
-        {
-            Fill(r,Color.black);
-            float w=(r.width-2)*Mathf.Clamp01(fraction);
-            Fill(new Rect(r.x+1,r.y+1,w,r.height-2),col);
-            Fill(new Rect(r.x+1,r.y+2,w,Mathf.Min(2,r.height*.25f)),new Color(1,1,1,.43f));
-        }
+        private static void Bar(Rect r,float fraction,Color col) => AegisUiTheme.BarRect(r,fraction,col);
         private void DrawMission()
         {
             BeginOverlay();
@@ -153,7 +122,7 @@ namespace DeadWorld
             Text(new Rect(458,87,381,32),$"Stützpunkt Nord sichern     {d.Kills} / {d.Total}",19,Color.white);
             DrawRadar(d);
             Plate(new Rect(12,565,304,119),Steel);
-            Text(new Rect(25,570,274,24),"EINSATZPROTOKOLL",14,Blue);
+            Text(new Rect(25,570,274,24),"SITREP / EINSATZPROTOKOLL",14,Blue);
             Text(new Rect(25,599,277,23),d.Cue??"Einsatz gestartet",15,Color.white);
             Text(new Rect(25,627,277,22),$"{d.Active.Count} vor Ort    ·    {d.Total-d.Kills} verbleibend",14,Soft,false,false);
             Text(new Rect(25,651,277,22),"A / D  Bewegen    ·    1–8  Team",14,Soft,false,false);
@@ -216,7 +185,7 @@ namespace DeadWorld
                 Fill(new Rect(cx+v.x*mapScale*4-2,cy-v.z*mapScale*4-2,5,5),Color.cyan);
             }
             Fill(new Rect(cx-4,cy-4,9,9),Blue);
-            Text(new Rect(cx-47,cy+57,94,20),"KARTE",13,Color.white,true);
+            Text(new Rect(cx-47,cy+57,94,20),"LAGEBILD",13,Color.white,true);
             if(Key(new Rect(1040,108,37,35),"+",Soft))mapScale=Mathf.Min(3,mapScale+.4f);
             if(Key(new Rect(1040,149,37,35),"–",Soft))mapScale=Mathf.Max(.6f,mapScale-.4f);
         }

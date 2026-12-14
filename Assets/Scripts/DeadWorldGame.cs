@@ -7,7 +7,7 @@ namespace DeadWorld
     public sealed partial class DeadWorldGame : MonoBehaviour
     {
         private enum Page { Team, Map, Base, Inventory, Story, Options }
-        private static readonly string[] Tabs = { "Team", "Karte", "Basis", "Inventar", "Story", "Optionen" };
+        private static readonly string[] Tabs = { "Team", "Lagebild", "Stützpunkt", "Ausrüstung", "Story", "Optionen" };
         private static readonly string[] PointNames = { "Werkstatt", "Sanitätsstation", "Wachposten", "Einsatzterminal", "Vorratsecke", "Vikis Quartier" };
         private Campaign state;
         private Studio studio;
@@ -283,8 +283,8 @@ namespace DeadWorld
             if(Button("Gegnerarchiv  ·  3D")){ OpenGallery(); GUIUtility.ExitGUI(); }
             if (Button("Charakterstudio öffnen")) { OpenStudio(); GUIUtility.ExitGUI(); }
             GUILayout.Label($"Tag {state.day}   ·   {Campaign.Weather[state.weather]}   ·   Mission {Mathf.Min(state.mission,100)}/100", summary);
-            GUILayout.Label($"Nahrung  {state.food}     Metall  {state.metal}     Medizin  {state.med}     EP  {state.xp}", caption);
-            if (Button(state.mission > 100 ? "Kampagne abgeschlossen" : "Einsatz starten · 5 Nahrung", true)) StartMission();
+            GUILayout.Label($"Versorgung (S4):  Nahrung  {state.food}     Metall  {state.metal}     Medizin  {state.med}     EP  {state.xp}", caption);
+            if (AegisUiTheme.TermButton("einsatzbefehl", state.mission > 100 ? "Kampagne abgeschlossen" : "Einsatz starten (OPORD) · 5 Nahrung", true)) StartMission();
             GUILayout.BeginHorizontal();
             for (int i = 0; i < Tabs.Length; i++)
                 if (Button(Tabs[i], page == (Page)i)) { page = (Page)i; scroll = Vector2.zero; GUIUtility.ExitGUI(); }
@@ -335,7 +335,7 @@ namespace DeadWorld
 
         private void BaseGui()
         {
-            if(Button("Gefechtsstand bauen   [B]",true)){OpenPost();GUIUtility.ExitGUI();}
+            if(AegisUiTheme.TermButton("gefechtsstand","Gefechtsstand (CP) bauen   [B]",true)){OpenPost();GUIUtility.ExitGUI();}
             if (Button("Stützpunkt betreten", true)) EnterBase();
             for (int i = 0; i < Campaign.Stations.Length; i++)
             {
@@ -361,7 +361,7 @@ namespace DeadWorld
             if (Button("Ausrüstung ansehen  [I]")) showGear=true;
             GUILayout.Label($"{Campaign.Team[state.active]} · Ausrüstung {state.gear[state.active]}/8", summary);
             if (Button($"Ausrüstung verbessern · {35+state.gear[state.active]*25} Metall")) Persist(state.UpgradeGear());
-            if (Button("Verband einsetzen · 2 Medizin")) Persist(state.Bandage());
+            if (AegisUiTheme.TermButton("erstversorgung","Verband einsetzen · 2 Medizin")) Persist(state.Bandage());
         }
 
         private void StoryGui()
