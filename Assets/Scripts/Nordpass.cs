@@ -153,7 +153,7 @@ namespace DeadWorld
             for(int i=0;i<3;i++)
             {
                 int slot=i==0?(state.Wears(1)?1:0):i+1;
-                Art(equipment,slot,new Rect(1090+i*55,601,49,49),Grades[slot],!state.Wears(slot));
+                Art(equipment,slot,new Rect(1090+i*55,601,49,49),Grades[slot%Grades.Length],!state.Wears(slot));
             }
             Text(new Rect(1093,655,157,41),d.Supplies,19,Gold,true);
             if(GUI.Button(gearArea,GUIContent.none,GUIStyle.none))showGear=true;
@@ -214,10 +214,10 @@ namespace DeadWorld
                 Text(new Rect(x+2,330,186,20),state.Wears(i)?"ANGELEGT":state.Owns(i)?"IM LAGER":"FEHLT",13,Grades[i],true);
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)) chosen=i;
             }
-            Plate(new Rect(381,380,793,249),Grades[chosen]);
-            Art(equipment,chosen,new Rect(397,396,216,216),Grades[chosen]);
+            Plate(new Rect(381,380,793,249),Grades[chosen%Grades.Length]);
+            Art(equipment,chosen,new Rect(397,396,216,216),Grades[chosen%Grades.Length]);
             Text(new Rect(639,407,484,40),Items[chosen],25,Color.white);
-            Text(new Rect(639,452,484,40),Stats[chosen],20,Grades[chosen]);
+            Text(new Rect(639,452,484,40),Stats[chosen],20,Grades[chosen%Grades.Length]);
             Text(new Rect(639,495,480,34),defense!=null?"Einsatz pausiert":state.Owns(chosen)?"Für den gesamten Trupp":"Belohnung für abgeschlossene Einsätze",16,Soft);
             GUI.enabled=defense==null&&state.Owns(chosen);
             if(Key(new Rect(639,551,506,51),defense!=null?"Wechsel nach dem Einsatz":!state.Owns(chosen)?"Noch nicht im Inventar":state.Wears(chosen)?"ABLEGEN":"ANLEGEN",Blue))
@@ -292,11 +292,11 @@ namespace DeadWorld
             if(Key(new Rect(1082,11,173,46),"ZURÜCK   [ESC]",Soft)){CloseGallery();EndOverlay();return;}
             Plate(new Rect(30,93,444,583),Steel);
             for(int i=0;i<Machine.Names.Length;i++)
-                if(Key(new Rect(51,108+i*49,402,44),$"0{i+1}     {Machine.Names[i].ToUpperInvariant()}",Grades[i],gallery.Kind==i)) DisplayMachine(i);
-            int k=gallery.Kind;
+                if(Key(new Rect(51,108+i*49,402,44),$"0{i+1}     {Machine.Names[i].ToUpperInvariant()}",Grades[i%Grades.Length],gallery.Kind==i)) DisplayMachine(i);
+            int k=Mathf.Clamp(gallery.Kind,0,Machine.Names.Length-1);
             Text(new Rect(56,417,380,46),Machine.Names[k],27,Color.white);
             label.wordWrap=true;
-            Text(new Rect(56,470,378,81),Descriptions[k],17,Soft,false,false);
+            Text(new Rect(56,470,378,81),k<Descriptions.Length?Descriptions[k]:"",17,Soft,false,false);
             label.wordWrap=false;
             Text(new Rect(56,552,375,37),"Maus ziehen zum Drehen",16,Soft);
             if(Key(new Rect(52,602,180,51),motion?"PAUSE":"WEITER",Blue))motion=!motion;

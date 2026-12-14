@@ -170,12 +170,14 @@ namespace DeadWorld
                     bool alloy = name=="brushedbrass" || name=="titanium";
                     SetF("_Fabric",fabric ? 1:0);
                     SetF("_Shine",1f-s.roughness);
-                    SetF("_Smoothness",1f-s.roughness);
+                    SetF("_Smoothness", skin ? .42f : name=="hair" ? .62f : alloy ? .72f : fabric ? .24f : Mathf.Clamp01(1f-s.roughness));
+                    SetF("_SpecStrength", skin ? .22f : name=="hair" ? .75f : alloy ? .85f : .35f);
+                    SetF("_CelSteps",3); SetF("_RimPower",3.6f);
                     SetF("_Face",skin && skinMap ? 1:0);
                     SetF("_Skin",skin ? 1:0);
                     SetF("_Hair",name=="hair" ? 1:0);
-                    SetF("_Glow",glow ? .32f : 0);
-                    SetF("_EmissiveStrength",glow ? .32f : 0);
+                    SetF("_Glow",name=="catchlight" ? .85f : glow ? .32f : 0);
+                    SetF("_EmissiveStrength",name=="catchlight" ? .85f : glow ? .32f : 0);
                     SetF("_Alloy",alloy ? 1 : 0);
                     SetF("_Metallic",alloy ? .85f : 0);
                     SetF("_SurfaceType",skin ? 1 : name=="hair" ? 2 : alloy ? 3 : 0);

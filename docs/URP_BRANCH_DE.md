@@ -103,3 +103,13 @@ plus Grafikpaket. Nichts auf `main` wurde für diesen Branch angefasst.
 - Weniger überzeichnet/dunkel: Outline 0,0016 m und heller, Rim/Accent/
   Glow zurück, Ambient/Sonne/Exposure hoch, Kontrast/Sättigung/Bloom/
   Vignette runter, Boden/Straße heller.
+
+- Gegnerarchiv-Fix: `Grades` (4 Farben) wurde mit 6 Gegner-Indizes gelesen
+  (Nordpass.cs:295, 603 Fehler). Jetzt `Grades[i % Grades.Length]`,
+  Galerie-Index und Beschreibung defensiv geclampft.
+- Char-Qualitaets-Pass: weichere Cel-Baender, helleres Ambient/Schatten,
+  Haut/Haar/Stoff/Ruestung eigene Smoothness/Specular-Werte, Catchlight
+  (Augen-Highlight) staerker, Rim feiner. Menue
+  `AEGIS -> Char-Qualitaet -> Textur-Import optimieren` setzt Aniso 16,
+  Mipmaps und HQ-Kompression. Groessere Albedo-Texturen bleiben der
+  naechste Schritt, keine neuen Binaer-Texturen in diesem Patch.

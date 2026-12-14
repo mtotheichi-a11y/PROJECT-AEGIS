@@ -13,7 +13,7 @@ Shader "AEGIS/CharacterCelURP"
         [Enum(Stoff,0,Haut,1,Haar,2,Ruestung,3)] _SurfaceType ("Surface Type", Float) = 0
         _CelSteps ("Cel Steps (2-3)", Range(2,3)) = 3
         _ShadowTint ("Shadow Tint", Color) = (0.45,0.52,0.68,1)
-        _ShadowStrength ("Shadow Strength", Range(0,1)) = 0.55
+        _ShadowStrength ("Shadow Strength", Range(0,1)) = 0.38
         _RimColor ("Rim Color", Color) = (0.35,0.9,0.95,1)
         _RimStrength ("Rim Strength", Range(0,2)) = 0.32
         _RimPower ("Rim Power", Range(1,8)) = 3
@@ -72,7 +72,9 @@ Shader "AEGIS/CharacterCelURP"
             float CelBand(float ndl, float steps)
             {
                 float x = saturate(ndl * 0.5 + 0.5);
-                return saturate(floor(x * steps) / max(steps - 1.0, 1.0));
+                float band = floor(x * steps) / max(steps - 1.0, 1.0);
+                float soft = smoothstep(0.0, 0.18, frac(x * steps));
+                return saturate(lerp(band, band + 1.0 / max(steps - 1.0, 1.0), soft * 0.35));
             }
             half4 frag(Varyings IN) : SV_Target
             {
@@ -94,7 +96,7 @@ Shader "AEGIS/CharacterCelURP"
                 Light mainLight = GetMainLight(shadowCoord);
                 float band = CelBand(dot(N, mainLight.direction), _CelSteps);
                 float shadow = lerp(1.0, mainLight.shadowAttenuation, _ShadowStrength);
-                float3 shadowCol = albedo * _ShadowTint.rgb * 1.6;
+                float3 shadowCol = albedo * lerp(float3(1,1,1), _ShadowTint.rgb, 0.45) * 1.15;
                 float3 lit = lerp(shadowCol, albedo, band * shadow);
                 float3 color = lit * mainLight.color * mainLight.distanceAttenuation;
                 // Zusatzlichter (Fill/Rim-Punkte), ebenfalls gebaendert
@@ -108,7 +110,7 @@ Shader "AEGIS/CharacterCelURP"
                 }
                 #endif
                 float3 ambient = SampleSH(N) * albedo * mask.a;
-                color += ambient * 0.55;
+                color += ambient * 0.85;
                 // Cel-Specular (Haar/Ruestung)
                 float3 H = normalize(mainLight.direction + V);
                 float spec = pow(saturate(dot(N, H)), lerp(8.0, 96.0, smoothness));
@@ -116,7 +118,7 @@ Shader "AEGIS/CharacterCelURP"
                 color += mainLight.color * spec * lerp(float3(1,1,1), _AccentColor.rgb, 0.35);
                 // Rim
                 float fresnel = pow(1.0 - saturate(dot(N, V)), _RimPower);
-                float rimBand = smoothstep(0.35, 0.75, fresnel);
+                float rimBand = smoothstep(0.45, 0.85, fresnel);
                 color += _RimColor.rgb * rimBand * _RimStrength * rimMul * (0.35 + 0.65 * band);
                 // Emissive aus Maske
                 color += _AccentColor.rgb * mask.b * _EmissiveStrength;
