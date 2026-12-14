@@ -1,0 +1,20 @@
+# Unity YAML/Text immer als Text, LF
+*.unity text eol=lf
+*.prefab text eol=lf
+*.asset text eol=lf
+*.mat text eol=lf
+*.meta text eol=lf
+*.cs text eol=lf
+*.shader text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+
+# Große Binärdateien: optional Git LFS (nicht erzwungen).
+# Wenn das Repo groß wird, einmalig auf dem PC:
+#   git lfs install
+#   git lfs track "*.fbx" "*.glb" "*.vrm" "*.png" "*.jpg" "*.wav" "*.mp3"
+# Danach die erzeugten Zeilen hier einkommentieren/übernehmen und committen.
+#*.fbx filter=lfs diff=lfs merge=lfs -text
+#*.glb filter=lfs diff=lfs merge=lfs -text
+#*.vrm filter=lfs diff=lfs merge=lfs -text
+#*.png filter=lfs diff=lfs merge=lfs -text
