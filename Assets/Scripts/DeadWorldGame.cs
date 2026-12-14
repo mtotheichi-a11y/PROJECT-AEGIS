@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using AegisWorld;
 
 namespace DeadWorld
 {
@@ -262,7 +263,8 @@ namespace DeadWorld
             if (defense != null) { CombatGui(); return; }
             if (walking)
             {
-                GUILayout.BeginArea(new Rect(16, 16, 370, 130), GUI.skin.box);
+                AegisUiTheme.PanelBackground(new Rect(16, 16, 370, 130));
+                GUILayout.BeginArea(new Rect(16, 16, 370, 130));
                 GUILayout.Label("STÜTZPUNKT NORD", summary);
                 GUILayout.Label(nearest < 0 ? "WASD · Zu einer Station gehen" : PointNames[nearest] + " · E", caption);
                 GUILayout.BeginHorizontal();
@@ -275,7 +277,8 @@ namespace DeadWorld
 
             if(page==Page.Map){DrawMap();return;}
             float width = Mathf.Clamp(Screen.width * .49f, 290, 555);
-            GUILayout.BeginArea(new Rect(14, 14, width, Mathf.Max(160, Screen.height-28)), GUI.skin.box);
+            AegisUiTheme.PanelBackground(new Rect(14, 14, width, Mathf.Max(160, Screen.height-28)));
+            GUILayout.BeginArea(new Rect(14, 14, width, Mathf.Max(160, Screen.height-28)));
             GUILayout.Label("PROJECT AEGIS", title);
             if(Button("Gegnerarchiv  ·  3D")){ OpenGallery(); GUIUtility.ExitGUI(); }
             if (Button("Charakterstudio öffnen")) { OpenStudio(); GUIUtility.ExitGUI(); }
@@ -296,7 +299,7 @@ namespace DeadWorld
                 case Page.Options: OptionsGui(); break;
             }
             GUILayout.EndScrollView();
-            if (!string.IsNullOrEmpty(notice)) GUILayout.Label(notice, caption);
+            AegisUiTheme.Notice(notice);
             GUILayout.EndArea();
         }
 
@@ -304,7 +307,10 @@ namespace DeadWorld
         {
             for (int i = 0; i < Campaign.Team.Length; i++)
             {
-                GUILayout.BeginHorizontal();
+                GUILayout.BeginHorizontal(AegisUiTheme.Card);
+                var portrait = Resources.Load<Texture2D>("Portraits/" + Campaign.Team[i].ToLowerInvariant());
+                if (portrait) GUILayout.Label(portrait, GUILayout.Width(54), GUILayout.Height(40));
+                GUILayout.BeginVertical();
                 if (Button($"{Campaign.Team[i]} · {Campaign.Roles[i]}", state.active == i))
                 {
                     state.active = i;
@@ -319,6 +325,8 @@ namespace DeadWorld
                     Persist("Trupp aktualisiert.");
                 }
                 GUI.enabled = true;
+                AegisUiTheme.Bar(state.squad[i] ? 1f : .25f, AegisUiTheme.CharacterAccents[i]);
+                GUILayout.EndVertical();
                 GUILayout.EndHorizontal();
             }
             int active = state.active;
@@ -414,7 +422,8 @@ namespace DeadWorld
             }
 
             if (!defense.paused) return;
-            GUILayout.BeginArea(new Rect(Screen.width/2f-140,Screen.height/2f-70,280,140), GUI.skin.box);
+            AegisUiTheme.PanelBackground(new Rect(Screen.width/2f-140,Screen.height/2f-70,280,140));
+            GUILayout.BeginArea(new Rect(Screen.width/2f-140,Screen.height/2f-70,280,140));
             GUILayout.Label("PAUSE", summary);
             if (Button("Fortsetzen")) defense.paused = false;
             if (Button("Einsatz abbrechen")) EndMission(false, true);
@@ -424,21 +433,16 @@ namespace DeadWorld
         private void InitStyles()
         {
             if (title != null) return;
-            title = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold };
-            title.normal.textColor = Ink;
-            summary = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
-            summary.normal.textColor = Ink;
-            caption = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true };
-            button = new GUIStyle(GUI.skin.button) { fontSize = 13, wordWrap = true, fixedHeight = 32 };
+            AegisUiTheme.Ensure();
+            title = AegisUiTheme.Title;
+            summary = AegisUiTheme.Body;
+            caption = AegisUiTheme.Caption;
+            button = null; // Buttons laufen über AegisUiTheme.Button
         }
 
         private bool Button(string label, bool selected = false)
         {
-            Color prior = GUI.backgroundColor;
-            GUI.backgroundColor = selected ? new Color(.30f,.82f,.81f) : new Color(.78f,.86f,.91f);
-            bool pressed = GUILayout.Button(label, button);
-            GUI.backgroundColor = prior;
-            return pressed;
+            return AegisUiTheme.Button(label, selected);
         }
     }
 }
