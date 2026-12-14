@@ -44,6 +44,9 @@ namespace AegisWorld
         public const float AccentLine = 3f;
 
         private static GUIStyle title, heading, body, caption, button, buttonSelected, card;
+        private static GUIStyle primaryButton, tabButton, tabSelected, chip, chipValue;
+        private static Texture2D hoverTex, chipTex;
+        private static int builtHeight;
         private static GUIStyle textField, tableHeader, tableRow, rectLabel;
         private static Texture2D panelTex, panelLightTex, accentTex, accentDarkTex;
         private static float scale = 1f;
@@ -59,32 +62,62 @@ namespace AegisWorld
 
         public static void Ensure()
         {
-            if (title != null) return;
+            // Bei Auflösungswechsel (1080p/QHD/Handy) Stile neu skalieren.
+            if (title != null && Mathf.Abs(Screen.height - builtHeight) < 40) return;
+            builtHeight = Screen.height;
             panelTex = Tex(Panel); panelLightTex = Tex(PanelLight);
             accentTex = Tex(Accent); accentDarkTex = Tex(AccentDark);
-            float s = scale = Mathf.Clamp(Screen.height / 900f, .85f, 1.35f);
-            title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(36 * s), fontStyle = FontStyle.Bold };
+            hoverTex = Tex(new Color(.13f, .24f, .28f, .98f));
+            chipTex = Tex(new Color(.06f, .11f, .14f, .95f));
+            float s = scale = Mathf.Clamp(Screen.height / 900f, .8f, 1.5f);
+            title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(40 * s), fontStyle = FontStyle.Bold };
             title.normal.textColor = Ink;
-            heading = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(17 * s), fontStyle = FontStyle.Bold };
+            heading = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(19 * s), fontStyle = FontStyle.Bold };
             heading.normal.textColor = Accent;
-            body = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(15 * s), wordWrap = true };
+            body = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(17 * s), wordWrap = true };
             body.normal.textColor = Ink;
-            caption = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(13 * s), wordWrap = true };
+            caption = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(15 * s), wordWrap = true };
             caption.normal.textColor = Muted;
             button = new GUIStyle(GUI.skin.button)
             {
-                fontSize = Mathf.RoundToInt(14 * s), fontStyle = FontStyle.Bold, wordWrap = true,
-                fixedHeight = 38 * s, padding = new RectOffset(12, 12, 6, 6),
+                fontSize = Mathf.RoundToInt(16 * s), fontStyle = FontStyle.Bold, wordWrap = true,
+                fixedHeight = 46 * s, padding = new RectOffset(14, 14, 8, 8),
                 normal = { background = panelLightTex, textColor = Ink },
-                hover = { background = accentDarkTex, textColor = Color.white },
+                hover = { background = hoverTex, textColor = Color.white },
                 active = { background = accentTex, textColor = new Color(.02f, .08f, .09f) },
                 focused = { background = accentDarkTex, textColor = Color.white }
             };
             buttonSelected = new GUIStyle(button)
             {
-                normal = { background = accentTex, textColor = new Color(.02f, .08f, .09f) },
-                hover = { background = accentTex, textColor = new Color(.02f, .08f, .09f) }
+                normal = { background = accentDarkTex, textColor = Color.white },
+                hover = { background = accentDarkTex, textColor = Color.white }
             };
+            // Primäraktion: einzige voll türkise Fläche im Menü.
+            primaryButton = new GUIStyle(button)
+            {
+                fontSize = Mathf.RoundToInt(19 * s), fixedHeight = 58 * s,
+                normal = { background = accentTex, textColor = new Color(.02f, .08f, .09f) },
+                hover = { background = Tex(new Color(.35f, .95f, .92f)), textColor = new Color(.02f, .08f, .09f) },
+                active = { background = accentDarkTex, textColor = Color.white }
+            };
+            tabButton = new GUIStyle(button)
+            {
+                fontSize = Mathf.RoundToInt(15 * s), fixedHeight = 44 * s,
+                padding = new RectOffset(6, 6, 6, 6),
+                normal = { background = chipTex, textColor = Muted }
+            };
+            tabSelected = new GUIStyle(tabButton)
+            {
+                normal = { background = accentDarkTex, textColor = Color.white },
+                hover = { background = accentDarkTex, textColor = Color.white }
+            };
+            chip = new GUIStyle(GUI.skin.box)
+            {
+                fontSize = Mathf.RoundToInt(14 * s), fontStyle = FontStyle.Bold,
+                padding = new RectOffset(10, 10, 6, 6), alignment = TextAnchor.MiddleCenter,
+                normal = { background = chipTex, textColor = Ink }
+            };
+            chipValue = new GUIStyle(chip) { normal = { background = chipTex, textColor = Accent } };
             card = new GUIStyle(GUI.skin.box)
             {
                 padding = new RectOffset(10, 10, 8, 8),
@@ -92,8 +125,8 @@ namespace AegisWorld
             };
             textField = new GUIStyle(GUI.skin.textField)
             {
-                fontSize = Mathf.RoundToInt(14 * s),
-                fixedHeight = 34 * s, padding = new RectOffset(10, 10, 6, 6),
+                fontSize = Mathf.RoundToInt(16 * s),
+                fixedHeight = 42 * s, padding = new RectOffset(10, 10, 6, 6),
                 normal = { background = panelLightTex, textColor = Ink },
                 focused = { background = panelLightTex, textColor = Color.white }
             };
@@ -140,6 +173,48 @@ namespace AegisWorld
                 selected ? buttonSelected : button, options);
         }
 
+        /// <summary>Große Primäraktion (Einsatz starten, Stützpunkt betreten).</summary>
+        public static bool PrimaryButton(string label, params GUILayoutOption[] options)
+        {
+            Ensure();
+            return GUILayout.Button(label, primaryButton, options);
+        }
+
+        public static bool TermPrimaryButton(string termId, string fallbackLabel,
+            params GUILayoutOption[] options)
+        {
+            Ensure();
+            return GUILayout.Button(AegisTerminology.Content(termId, fallbackLabel),
+                primaryButton, options);
+        }
+
+        /// <summary>Tab in der Menü-Leiste: ausgewählt dunkel-türkis, sonst dezent.</summary>
+        public static bool TabButton(string label, bool selected)
+        {
+            Ensure();
+            return GUILayout.Button(label, selected ? tabSelected : tabButton,
+                GUILayout.ExpandWidth(true));
+        }
+
+        /// <summary>Status-Chip, z. B. Chip("Tag", "6") oder Chip("Nahrung", "94").</summary>
+        public static void Chip(string label, string value)
+        {
+            Ensure();
+            GUILayout.BeginVertical(chip, GUILayout.ExpandWidth(true));
+            GUILayout.Label(label.ToUpperInvariant(), caption);
+            GUILayout.Label(value, chipValue);
+            GUILayout.EndVertical();
+        }
+
+        public static void Divider()
+        {
+            Ensure();
+            GUILayout.Space(SpaceS);
+            Rect r = GUILayoutUtility.GetRect(10, 1, GUILayout.ExpandWidth(true));
+            Fill(r, new Color(Accent.r, Accent.g, Accent.b, .3f));
+            GUILayout.Space(SpaceS);
+        }
+
         public static void SectionHeader(string text)
         {
             Ensure();
@@ -156,6 +231,8 @@ namespace AegisWorld
             Ensure();
             Fill(r, Panel);
             Fill(new Rect(r.x, r.y, r.width, AccentLine), Accent);
+            Fill(new Rect(r.x, r.y, 2, r.height), new Color(Accent.r, Accent.g, Accent.b, .5f));
+            Fill(new Rect(r.xMax - 1, r.y, 1, r.height), new Color(Accent.r, Accent.g, Accent.b, .25f));
             Fill(new Rect(r.x, r.y + r.height - 1, r.width, 1),
                 new Color(Accent.r, Accent.g, Accent.b, .35f));
         }

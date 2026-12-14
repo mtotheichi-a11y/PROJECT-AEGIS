@@ -263,10 +263,12 @@ namespace DeadWorld
             if (defense != null) { CombatGui(); return; }
             if (walking)
             {
-                AegisUiTheme.PanelBackground(new Rect(16, 16, 370, 130));
-                GUILayout.BeginArea(new Rect(16, 16, 370, 130));
+                float walkW = Mathf.Clamp(Screen.width * .34f, 320, 480);
+                var walkRect = new Rect(16, 16, walkW, 150);
+                AegisUiTheme.PanelBackground(walkRect);
+                GUILayout.BeginArea(new Rect(walkRect.x + 16, walkRect.y + 12, walkW - 32, walkRect.height - 24));
                 GUILayout.Label("STÜTZPUNKT NORD", summary);
-                GUILayout.Label(nearest < 0 ? "WASD · Zu einer Station gehen" : PointNames[nearest] + " · E", caption);
+                GUILayout.Label(nearest < 0 ? "WASD · Zu einer Station gehen" : PointNames[nearest] + " · E zum Öffnen", caption);
                 GUILayout.BeginHorizontal();
                 if (nearest >= 0 && Button("Öffnen")) OpenPoint();
                 if (Button("Zurück")) LeaveBase();
@@ -276,19 +278,43 @@ namespace DeadWorld
             }
 
             if(page==Page.Map){DrawMap();return;}
-            float width = Mathf.Clamp(Screen.width * .49f, 290, 555);
-            AegisUiTheme.PanelBackground(new Rect(14, 14, width, Mathf.Max(160, Screen.height-28)));
-            GUILayout.BeginArea(new Rect(14, 14, width, Mathf.Max(160, Screen.height-28)));
+            float margin = 14;
+            float width = Mathf.Clamp(Screen.width * .40f, 340, 580);
+            var panel = new Rect(margin, margin, width, Mathf.Max(200, Screen.height - margin * 2));
+            AegisUiTheme.PanelBackground(panel);
+            GUILayout.BeginArea(new Rect(panel.x + 18, panel.y + 14, width - 36, panel.height - 28));
             GUILayout.Label("PROJECT AEGIS", title);
-            if(Button("Gegnerarchiv  ·  3D")){ OpenGallery(); GUIUtility.ExitGUI(); }
-            if (Button("Charakterstudio öffnen")) { OpenStudio(); GUIUtility.ExitGUI(); }
-            GUILayout.Label($"Tag {state.day}   ·   {Campaign.Weather[state.weather]}   ·   Mission {Mathf.Min(state.mission,100)}/100", summary);
-            GUILayout.Label($"Versorgung (S4):  Nahrung  {state.food}     Metall  {state.metal}     Medizin  {state.med}     EP  {state.xp}", caption);
-            if (AegisUiTheme.TermButton("einsatzbefehl", state.mission > 100 ? "Kampagne abgeschlossen" : "Einsatz starten (OPORD) · 5 Nahrung", true)) StartMission();
+            GUILayout.Label("Gefechtsstand Nord  ·  Stützpunkt", caption);
+            GUILayout.Space(10);
+            // Status als Chips statt Textzeilen
+            GUILayout.BeginHorizontal();
+            AegisUiTheme.Chip("Tag", state.day.ToString());
+            AegisUiTheme.Chip("Wetter", Campaign.Weather[state.weather]);
+            AegisUiTheme.Chip("Mission", Mathf.Min(state.mission,100) + "/100");
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
+            AegisUiTheme.Chip("Nahrung (S4)", state.food.ToString());
+            AegisUiTheme.Chip("Metall", state.metal.ToString());
+            AegisUiTheme.Chip("Medizin", state.med.ToString());
+            AegisUiTheme.Chip("EP", state.xp.ToString());
+            GUILayout.EndHorizontal();
+            GUILayout.Space(14);
+            // Primäraktion groß und als einzige voll türkise Fläche
+            if (AegisUiTheme.TermPrimaryButton("einsatzbefehl",
+                    state.mission > 100 ? "Kampagne abgeschlossen" : "▶  Einsatz starten (OPORD) · 5 Nahrung"))
+                StartMission();
+            GUILayout.Space(8);
+            GUILayout.BeginHorizontal();
+            if (Button("Charakterstudio")) { OpenStudio(); GUIUtility.ExitGUI(); }
+            if (Button("Gegnerarchiv · 3D")) { OpenGallery(); GUIUtility.ExitGUI(); }
+            GUILayout.EndHorizontal();
+            AegisUiTheme.Divider();
             GUILayout.BeginHorizontal();
             for (int i = 0; i < Tabs.Length; i++)
-                if (Button(Tabs[i], page == (Page)i)) { page = (Page)i; scroll = Vector2.zero; GUIUtility.ExitGUI(); }
+                if (AegisUiTheme.TabButton(Tabs[i], page == (Page)i)) { page = (Page)i; scroll = Vector2.zero; GUIUtility.ExitGUI(); }
             GUILayout.EndHorizontal();
+            GUILayout.Space(8);
             scroll = GUILayout.BeginScrollView(scroll);
             switch (page)
             {
@@ -300,6 +326,7 @@ namespace DeadWorld
             }
             GUILayout.EndScrollView();
             AegisUiTheme.Notice(notice);
+            GUILayout.Label("F1 UI ein/aus  ·  F2 NATO-Begriffe  ·  B Gefechtsstand  ·  I Ausrüstung", caption);
             GUILayout.EndArea();
         }
 
@@ -309,7 +336,7 @@ namespace DeadWorld
             {
                 GUILayout.BeginHorizontal(AegisUiTheme.Card);
                 var portrait = Resources.Load<Texture2D>("Portraits/" + Campaign.Team[i].ToLowerInvariant());
-                if (portrait) GUILayout.Label(portrait, GUILayout.Width(54), GUILayout.Height(40));
+                if (portrait) GUILayout.Label(portrait, GUILayout.Width(76), GUILayout.Height(58));
                 GUILayout.BeginVertical();
                 if (Button($"{Campaign.Team[i]} · {Campaign.Roles[i]}", state.active == i))
                 {
@@ -330,27 +357,33 @@ namespace DeadWorld
                 GUILayout.EndHorizontal();
             }
             int active = state.active;
-            GUILayout.Label($"Vertrauen {state.trust[active]}   ·   Stimmung {state.mood[active]} %", caption);
+            AegisUiTheme.SectionHeader(Campaign.Team[active] + " · " + Campaign.Roles[active]);
+            GUILayout.Label($"Vertrauen {state.trust[active]}   ·   Stimmung {state.mood[active]} %", summary);
         }
 
         private void BaseGui()
         {
-            if(AegisUiTheme.TermButton("gefechtsstand","Gefechtsstand (CP) bauen   [B]",true)){OpenPost();GUIUtility.ExitGUI();}
-            if (Button("Stützpunkt betreten", true)) EnterBase();
+            AegisUiTheme.SectionHeader("Führung");
+            if (AegisUiTheme.PrimaryButton("Stützpunkt betreten")) EnterBase();
+            GUILayout.Space(6);
+            if(AegisUiTheme.TermButton("gefechtsstand","Gefechtsstand (CP) bauen   [B]")){OpenPost();GUIUtility.ExitGUI();}
+            AegisUiTheme.SectionHeader("Stationen");
             for (int i = 0; i < Campaign.Stations.Length; i++)
             {
                 string status = state.member[i] < 0 ? "frei" : state.day >= state.due[i] ? "abholbereit" : $"bis Tag {state.due[i]}";
-                if (Button($"{Campaign.Stations[i]} · Stufe {state.levels[i]} · {status}", station == i)) station = i;
+                if (Button($"{Campaign.Stations[i]}  ·  Stufe {state.levels[i]}  ·  {status}", station == i)) station = i;
             }
             if (Button($"Station ausbauen · {state.levels[station]*25} Metall")) Persist(state.UpgradeStation(station));
+            AegisUiTheme.SectionHeader("Personal");
             GUILayout.BeginHorizontal();
             if (Button(Campaign.Team[candidate] + " auswählen")) candidate = (candidate + 1) % Campaign.Team.Length;
             if (Button("Einplanen · 3 Nahrung")) Persist(state.Assign(station, candidate));
             if (Button("Abholen")) Persist(state.Collect(station));
             GUILayout.EndHorizontal();
+            AegisUiTheme.SectionHeader("Versorgung (S4)");
             if (Button("20 Nahrung eintauschen · 10 Metall")) Persist(state.Trade());
-            if (Button("Vorratsecke")) Persist(state.CollectCache());
-            GUILayout.Label($"Vikis Quartier · Stufe {state.housing}", summary);
+            if (Button("Vorratsecke öffnen")) Persist(state.CollectCache());
+            AegisUiTheme.SectionHeader($"Vikis Quartier · Stufe {state.housing}");
             if (Button("Viki besuchen")) Persist(state.Visit(false));
             if (Button("Tee mitbringen · 2 Nahrung")) Persist(state.Visit(true));
             if (Button($"Quartier ausbauen · {state.housing*25} Metall")) Persist(state.UpgradeHousing());
@@ -358,6 +391,7 @@ namespace DeadWorld
 
         private void InventoryGui()
         {
+            AegisUiTheme.SectionHeader("Ausrüstung");
             if (Button("Ausrüstung ansehen  [I]")) showGear=true;
             GUILayout.Label($"{Campaign.Team[state.active]} · Ausrüstung {state.gear[state.active]}/8", summary);
             if (Button($"Ausrüstung verbessern · {35+state.gear[state.active]*25} Metall")) Persist(state.UpgradeGear());
@@ -367,7 +401,7 @@ namespace DeadWorld
         private void StoryGui()
         {
             int active = state.active;
-            GUILayout.Label($"Gespräch mit {Campaign.Team[active]}", summary);
+            AegisUiTheme.SectionHeader($"Gespräch mit {Campaign.Team[active]}");
             GUILayout.Label($"Vertrauen {state.trust[active]}   ·   Stimmung {state.mood[active]} %", caption);
             if (Button("Frag, wie es ihr oder ihm geht")) Persist(state.Discuss(0));
             if (Button("Biete eine Pause an")) Persist(state.Discuss(1));
@@ -376,6 +410,7 @@ namespace DeadWorld
 
         private void OptionsGui()
         {
+            AegisUiTheme.SectionHeader("Optionen");
             if(Button(state.mute?"Treffertöne   /   Aus":"Treffertöne   /   Ein"))
             {
                 state.mute=!state.mute;
@@ -422,17 +457,18 @@ namespace DeadWorld
             }
 
             if (!defense.paused) return;
-            AegisUiTheme.PanelBackground(new Rect(Screen.width/2f-140,Screen.height/2f-70,280,140));
-            GUILayout.BeginArea(new Rect(Screen.width/2f-140,Screen.height/2f-70,280,140));
-            GUILayout.Label("PAUSE", summary);
-            if (Button("Fortsetzen")) defense.paused = false;
+            var pause = new Rect(Screen.width/2f-190,Screen.height/2f-110,380,220);
+            AegisUiTheme.PanelBackground(pause);
+            GUILayout.BeginArea(new Rect(pause.x+20,pause.y+16,pause.width-40,pause.height-32));
+            GUILayout.Label("PAUSE", title);
+            if (AegisUiTheme.PrimaryButton("Fortsetzen")) defense.paused = false;
+            GUILayout.Space(8);
             if (Button("Einsatz abbrechen")) EndMission(false, true);
             GUILayout.EndArea();
         }
 
         private void InitStyles()
         {
-            if (title != null) return;
             AegisUiTheme.Ensure();
             title = AegisUiTheme.Title;
             summary = AegisUiTheme.Body;
