@@ -11,6 +11,7 @@ Shader "AEGIS/CharacterCelURP"
         _AccentColor ("Accent Color", Color) = (0.42,0.78,0.85,1)
         _AccentStrength ("Accent Strength", Range(0,2)) = 0.35
         [Enum(Stoff,0,Haut,1,Haar,2,Ruestung,3,Auge,4,Leder,5)] _SurfaceType ("Surface Type", Float) = 0
+        _EyePart ("Eye detail", Float) = 0
         _CelSteps ("Cel Steps (2-3)", Range(2,3)) = 3
         _CelBlend ("Cel Blend (0=weich/realistisch, 1=Anime)", Range(0,1)) = 0.72
         _ShadowTint ("Shadow Tint", Color) = (0.45,0.52,0.68,1)
@@ -68,7 +69,7 @@ Shader "AEGIS/CharacterCelURP"
                 float _BumpScale; float _UseMask; float _AccentStrength; float _SurfaceType; float _CelSteps; float _CelBlend;
                 float _ShadowStrength; float _RimStrength; float _RimPower; float _Smoothness; float _Metallic;
                 float _SpecStrength; float _EmissiveStrength; float _AlphaClip; float _Cutoff; float _Cull;
-                float _DetailScale; float _DetailStrength; float _Wrap; float _SssStrength;
+                float _EyePart; float _DetailScale; float _DetailStrength; float _Wrap; float _SssStrength;
                 float _SheenStrength; float _EnvStrength; float _HairBandStrength;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; };
@@ -109,7 +110,7 @@ Shader "AEGIS/CharacterCelURP"
                     SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, detailUV), 1.0);
                 normalTS = normalize(float3(normalTS.xy + detailTS.xy * _DetailStrength, normalTS.z));
                 float3 N = NormalizeNormalPerPixel(TransformTangentToWorld(normalTS,
-                    half3x3(normalize(IN.tangentWS), normalize(IN.bitangentWS), normalize(IN.normalWS))));
+                    half3x3(SafeNormalize(IN.tangentWS), SafeNormalize(IN.bitangentWS), normalize(IN.normalWS))));
                 float3 V = GetWorldSpaceNormalizeViewDir(IN.positionWS);
                 float detailRough = SAMPLE_TEXTURE2D(_DetailRoughMap, sampler_DetailRoughMap, detailUV).r;
                 float smoothness = saturate((_UseMask > 0.5 ? mask.g : _Smoothness)
@@ -122,6 +123,19 @@ Shader "AEGIS/CharacterCelURP"
                 float isArmor  = 1.0 - step(0.5, abs(_SurfaceType - 3.0));
                 float isEye    = 1.0 - step(0.5, abs(_SurfaceType - 4.0));
                 float isLeather= 1.0 - step(0.5, abs(_SurfaceType - 5.0));
+                // Analytic iris detail in bind-pose UVs. Keep uncharted or legacy eyes plain.
+                float2 disc = IN.uv * 2.0 - 1.0;
+                float radius = length(disc);
+                float iris = isEye * (1.0 - step(0.5, abs(_EyePart - 1.0))) * step(radius, 1.1);
+                float pupil = isEye * (1.0 - step(0.5, abs(_EyePart - 2.0)));
+                float glint = isEye * step(2.5, _EyePart);
+                float arc = atan2(disc.y, disc.x + 0.00001);
+                float fibers = sin(arc * 39.0 + 2.0 * sin(arc * 13.0) + radius * 3.0);
+                float detail = 1.0 - smoothstep(0.025, 0.11, fwidth(radius));
+                float edge = 1.0 - 0.72 * smoothstep(0.78, 1.0, radius);
+                float depth = 1.0 - 0.43 * disc.y + fibers * 0.13 * detail;
+                albedo *= lerp(1.0, edge * depth, iris);
+                albedo += float3(0.034,0.06,0.07) * iris * saturate(-disc.y) * edge;
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
                 float ndlRaw = dot(N, mainLight.direction);
@@ -129,6 +143,7 @@ Shader "AEGIS/CharacterCelURP"
                 float wrap = clamp(_Wrap * (0.35 + isSkin * 0.9 + isHair * 0.4), 0.04, 0.85);
                 float wrapped = saturate((ndlRaw + wrap) / (1.0 + wrap));
                 float band = CelBand(wrapped * 2.0 - 1.0, _CelSteps);
+                band = lerp(band, wrapped, isSkin * .43 + isEye * .8);
                 float shadow = lerp(1.0, mainLight.shadowAttenuation, _ShadowStrength);
                 float3 shadowTint = lerp(_ShadowTint.rgb, float3(0.60, 0.42, 0.47), isSkin * 0.55);
                 float3 shadowCol = albedo * lerp(float3(1,1,1), shadowTint, 0.42) * 1.12;
@@ -167,7 +182,7 @@ Shader "AEGIS/CharacterCelURP"
                 float3 fresnelF = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0);
                 color += mainLight.color * spec * lerp(float3(1,1,1), fresnelF * 6.0, _Metallic);
                 // Haar-Glanzband (anisotrop angenaehert, zwei versetzte Baender)
-                float3 T = normalize(IN.tangentWS);
+                float3 T = SafeNormalize(IN.tangentWS);
                 float th = dot(T, H);
                 float hairBand = pow(sqrt(max(0.0, 1.0 - th * th)), lerp(26.0, 96.0, smoothness));
                 float3 H2 = normalize(H + N * 0.28);
@@ -177,12 +192,14 @@ Shader "AEGIS/CharacterCelURP"
                          * lerp(float3(1,1,1), _AccentColor.rgb, 0.22);
                 // Feuchtes Auge: scharfes Catchlight + nasser Fresnel-Saum
                 float catchlight = pow(ndh, 620.0) * 2.4 + pow(1.0 - ndv, 4.0) * 0.35;
-                color += mainLight.color * catchlight * isEye * shadow;
+                color += mainLight.color * catchlight * isEye * shadow * (0.12 + 0.32 * iris);
+                color = lerp(color, color * 0.38, pupil);
+                color = lerp(color, float3(1.15,1.14,1.1), glint);
                 // Stoff-/Leder-Sheen an den Silhouettenkanten
                 float sheen = pow(1.0 - ndv, 3.0) * saturate(ndlRaw * 0.5 + 0.5);
                 color += albedo * sheen * _SheenStrength * (isFabric + isLeather * 0.55);
                 // Umgebungsreflexion nach Material (Auge/Ruestung stark, Stoff schwach)
-                float envMul = 0.18 + isEye * 0.85 + isArmor * 0.65 + isLeather * 0.4
+                float envMul = 0.18 + isEye * 0.19 + isArmor * 0.65 + isLeather * 0.4
                                + isHair * 0.3 + isSkin * 0.12;
                 float3 env = GlossyEnvironmentReflection(reflect(-V, N), roughness, 1.0);
                 color += env * fresnelF * _EnvStrength * envMul * mask.a;
@@ -218,7 +235,7 @@ Shader "AEGIS/CharacterCelURP"
                 float _BumpScale; float _UseMask; float _AccentStrength; float _SurfaceType; float _CelSteps; float _CelBlend;
                 float _ShadowStrength; float _RimStrength; float _RimPower; float _Smoothness; float _Metallic;
                 float _SpecStrength; float _EmissiveStrength; float _AlphaClip; float _Cutoff; float _Cull;
-                float _DetailScale; float _DetailStrength; float _Wrap; float _SssStrength;
+                float _EyePart; float _DetailScale; float _DetailStrength; float _Wrap; float _SssStrength;
                 float _SheenStrength; float _EnvStrength; float _HairBandStrength;
             CBUFFER_END
             float3 _LightDirection;
@@ -260,7 +277,7 @@ Shader "AEGIS/CharacterCelURP"
                 float _BumpScale; float _UseMask; float _AccentStrength; float _SurfaceType; float _CelSteps; float _CelBlend;
                 float _ShadowStrength; float _RimStrength; float _RimPower; float _Smoothness; float _Metallic;
                 float _SpecStrength; float _EmissiveStrength; float _AlphaClip; float _Cutoff; float _Cull;
-                float _DetailScale; float _DetailStrength; float _Wrap; float _SssStrength;
+                float _EyePart; float _DetailScale; float _DetailStrength; float _Wrap; float _SssStrength;
                 float _SheenStrength; float _EnvStrength; float _HairBandStrength;
             CBUFFER_END
             struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };

@@ -97,7 +97,7 @@ namespace DeadWorld
             // alle als Stoff durchzulaufen. Namensregeln stehen in
             // docs/ANIME_HQ_DE.md (wichtig fuer neue VRoid-Exporte).
             string sn = (surface.name ?? "").ToLowerInvariant();
-            bool eye = sn.Contains("eyeball") || sn.Contains("iris") || sn.Contains("pupil");
+            bool eye = sn.Contains("sclera") || sn.Contains("catchlight") || sn.Contains("eyeball") || sn.Contains("iris") || sn.Contains("pupil");
             bool hair = !eye && (sn.Contains("hair") || sn.Contains("fringe") ||
                                  sn.Contains("eyelash") || sn.Contains("brow"));
             bool skin = !eye && !hair && (sn.Contains("skin") || sn.Contains("face") ||

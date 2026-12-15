@@ -151,11 +151,13 @@ namespace DeadWorld
                 {
                     string name = Id(s.name);
                     bool trim = name == "velvet" || name == "uniformpiping" || name == "crystal";
-                    bool skin = name == "skin" || (skinMap && name=="lips");
+                    bool skin = name=="skin" || name=="lips";
+                    bool eye = name=="iris" || name=="sclera" || name=="pupil" || name=="catchlight";
+                    bool brow = name=="brow";
                     var skinSurface = palette.FirstOrDefault(x=>x.name=="Skin");
-                    var rgb = skin && skinSurface != null ? skinSurface.linear : s.linear;
+                    var rgb = skin && skinMap && skinSurface != null ? skinSurface.linear : s.linear;
                     var color = rgb != null && rgb.Length >= 3 ? new Color(rgb[0],rgb[1],rgb[2]).gamma : Color.white;
-                    color = Color.Lerp(color, Color.white, .18f); // weniger hart/überzeichnet
+                    if (!eye && !brow && !skin) color = Color.Lerp(color, Color.white, .18f); // weniger hart/überzeichnet
                     if (trim && tint > 0) color = Colors[tint];
                     var mat = new Material(shader) {name=s.name,color=color};
                     void SetF(string prop,float v){ if(mat.HasProperty(prop)) mat.SetFloat(prop,v); }
@@ -183,10 +185,26 @@ namespace DeadWorld
                     SetF("_EmissiveStrength",name=="catchlight" ? .85f : glow ? .32f : 0);
                     SetF("_Alloy",alloy ? 1 : 0);
                     SetF("_Metallic",alloy ? .85f : 0);
-                    SetF("_SurfaceType",skin ? 1 : name=="hair" ? 2 : alloy ? 3 : 0);
+                    SetF("_SurfaceType",eye ? 4 : skin || brow ? 1 : name=="hair" ? 2 : alloy ? 3 : 0);
+                    if (eye)
+                    {
+                        SetF("_EyePart", name=="iris" ? 1 : name=="pupil" ? 2 : name=="catchlight" ? 3 : 0);
+                        SetF("_DetailStrength",0);
+                        SetF("_Smoothness",name=="sclera" ? .48f : .91f);
+                        SetF("_SpecStrength",.08f);
+                    }
+                    if (skin)
+                    {
+                        SetF("_Wrap",.6f);
+                        SetF("_DetailStrength",.18f);
+                        SetF("_SpecStrength",name=="lips" ? .27f : .12f);
+                        var pores = Resources.Load<Texture2D>("AEGIS_Textures/SkinDetail_Normal");
+                        if (pores && mat.HasProperty("_DetailNormalMap")) mat.SetTexture("_DetailNormalMap",pores);
+                    }
+                    if (brow) SetF("_SpecStrength",0);
                     if (trim && tint > 0 && mat.HasProperty("_AccentColor"))
                     { mat.SetColor("_AccentColor",Colors[Mathf.Clamp(tint,0,Colors.Length-1)]); SetF("_AccentStrength",.38f); }
-                    SetF("_RimStrength",.32f); SetF("_ShadowStrength",.45f);
+                    SetF("_RimStrength",eye || brow ? 0 : skin ? .09f : .32f); SetF("_ShadowStrength",.45f);
                     map[name] = mat;
                 }
                 Cache.Add(key,map);

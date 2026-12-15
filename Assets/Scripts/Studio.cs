@@ -47,6 +47,7 @@ namespace DeadWorld
         };
         private readonly List<Material> actorMats = new();
         private readonly List<Color> actorBaseColors = new();
+        private readonly List<Material> actorOriginals = new();
         private Vector3 actorBaseScale = Vector3.one;
         private float angle = 14, zoom = 1, startX;
         private bool spin, drag, hidden;
@@ -382,7 +383,7 @@ namespace DeadWorld
         private void CloneActorMaterials()
         {
             foreach (var m in actorMats) Object.Destroy(m);
-            actorMats.Clear(); actorBaseColors.Clear();
+            actorMats.Clear(); actorBaseColors.Clear(); actorOriginals.Clear();
             if (!actor) return;
             var clones = new Dictionary<Material,Material>();
             foreach (var renderer in actor.GetComponentsInChildren<Renderer>())
@@ -396,6 +397,7 @@ namespace DeadWorld
                         clone = new Material(slots[i]);
                         clones[slots[i]] = clone;
                         actorMats.Add(clone);
+                        actorOriginals.Add(slots[i]);
                         actorBaseColors.Add(clone.HasProperty("_BaseColor")
                             ? clone.GetColor("_BaseColor") : clone.color);
                     }
@@ -420,6 +422,7 @@ namespace DeadWorld
             for (int i=0;i<actorMats.Count;i++)
             {
                 Material m = actorMats[i];
+                if (actorOriginals[i]) m.CopyPropertiesFromMaterial(actorOriginals[i]);
                 Color baseColor = actorBaseColors[i];
                 float type = m.HasProperty("_SurfaceType") ? m.GetFloat("_SurfaceType") : 0;
                 bool skin = type > .5f && type < 1.5f;
@@ -442,9 +445,9 @@ namespace DeadWorld
                 SetF(m,"_CelBlend", Mathf.Lerp(.78f,.16f,realism));
                 SetF(m,"_Wrap", Mathf.Lerp(skin?.55f:.3f, skin?.85f:.55f, realism));
                 SetF(m,"_SssStrength", skin ? Mathf.Lerp(.65f,1.05f,realism) : 0);
-                SetF(m,"_DetailStrength", Mathf.Lerp(eye?0:.55f, eye?0:.9f, realism));
+                SetF(m,"_DetailStrength", eye ? 0 : skin ? Mathf.Lerp(.10f,.26f,realism) : Mathf.Lerp(.55f,.9f,realism));
                 SetF(m,"_EnvStrength", Mathf.Lerp(.45f,.85f,realism));
-                SetF(m,"_RimStrength", darkStyle==2 ? .45f
+                SetF(m,"_RimStrength", eye ? 0 : skin ? .08f : darkStyle==2 ? .45f
                     : Mathf.Lerp(hair?.30f:.18f, hair?.16f:.08f, realism));
                 if (m.HasProperty("_RimColor"))
                     m.SetColor("_RimColor", darkStyle==2 ? accent : new Color(.45f,.75f,.85f));

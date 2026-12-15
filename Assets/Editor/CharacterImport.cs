@@ -13,6 +13,51 @@ namespace DeadWorld
                 if (binding.type == typeof(SkinnedMeshRenderer) && binding.propertyName.EndsWith("Athletik"))
                     AnimationUtility.SetEditorCurve(clip,binding,null);
         }
+        public override uint GetVersion() => 2;
+
+        // Only repair the collapsed UVs on the two small iris discs of the AEGIS rigs.
+        private void OnPostprocessModel(GameObject root)
+        {
+            if (!assetPath.StartsWith("Assets/Resources/Aegis/")) return;
+            foreach (var renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = renderer.sharedMesh;
+                var slots = renderer.sharedMaterials;
+                if (!mesh) continue;
+                for (int i = 0; i < slots.Length && i < mesh.subMeshCount; i++)
+                {
+                    if (!slots[i] || slots[i].name != "Iris") continue;
+                    var indices = mesh.GetIndices(i);
+                    var uv = mesh.uv;
+                    if (uv.Length != mesh.vertexCount || indices.Length < 6 ||
+                        System.Array.Exists(indices, j => uv[j] != Vector2.zero)) continue;
+                    var points = mesh.vertices;
+                    // Some FBX exporters retain Z-up in the local bind pose.
+                    var bounds = new Bounds(points[indices[0]], Vector3.zero);
+                    foreach (int j in indices) bounds.Encapsulate(points[j]);
+                    int vertical = bounds.size.y >= bounds.size.z ? 1 : 2;
+                    var halves = new Bounds[2];
+                    var seen = new bool[2];
+                    foreach (int j in indices)
+                    {
+                        int side = points[j].x < bounds.center.x ? 0 : 1;
+                        if (!seen[side]) halves[side] = new Bounds(points[j], Vector3.zero);
+                        halves[side].Encapsulate(points[j]);
+                        seen[side] = true;
+                    }
+                    if (System.Array.Exists(halves, b => b.size.x <= 0 || b.size[vertical] <= 0)) continue;
+                    foreach (int j in indices)
+                    {
+                        var v = points[j];
+                        var b = halves[v.x < bounds.center.x ? 0 : 1];
+                        uv[j] = new Vector2((v.x-b.min.x)/b.size.x,
+                            (v[vertical]-b.min[vertical])/b.size[vertical]);
+                    }
+                    mesh.uv = uv;
+                }
+            }
+        }
+
         private void OnPreprocessModel()
         {
             bool aegis = assetPath.StartsWith("Assets/Resources/Aegis/");
