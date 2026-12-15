@@ -138,7 +138,7 @@ Shader "AEGIS/CharacterCelURP"
                 albedo += float3(0.034,0.06,0.07) * iris * saturate(-disc.y) * edge;
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
-                float ndlRaw = dot(N, mainLight.direction);
+                float ndlRaw = clamp(dot(N, mainLight.direction), -1.0, 1.0);
                 // Wrap-Licht: Haut/Haar bekommen weichen, fotoartigen Uebergang
                 float wrap = clamp(_Wrap * (0.35 + isSkin * 0.9 + isHair * 0.4), 0.04, 0.85);
                 float wrapped = saturate((ndlRaw + wrap) / (1.0 + wrap));
@@ -146,7 +146,9 @@ Shader "AEGIS/CharacterCelURP"
                 band = lerp(band, wrapped, isSkin * .43 + isEye * .8);
                 float shadow = lerp(1.0, mainLight.shadowAttenuation, _ShadowStrength);
                 float3 shadowTint = lerp(_ShadowTint.rgb, float3(0.60, 0.42, 0.47), isSkin * 0.55);
-                float3 shadowCol = albedo * lerp(float3(1,1,1), shadowTint, 0.42) * 1.12;
+                // Preserve the hue in shadow without flattening the illuminated cheek.
+                float3 shadowCol = albedo * lerp(float3(.45,.45,.45), shadowTint, .62)
+                                   * (1.0 + .18 * isSkin + .26 * isEye);
                 float3 lit = lerp(shadowCol, albedo, band * shadow);
                 // Warmer Terminator (SSS-Anmutung) an der Lichtgrenze der Haut
                 float terminator = pow(1.0 - abs(ndlRaw), 3.0) * isSkin;
@@ -165,13 +167,15 @@ Shader "AEGIS/CharacterCelURP"
                     Light l = GetAdditionalLight(i, IN.positionWS);
                     float lb = lerp(saturate(dot(N, l.direction) * 0.5 + 0.5),
                                     CelBand(dot(N, l.direction), _CelSteps), 0.55);
-                    color += albedo * l.color * (lb * l.distanceAttenuation * l.shadowAttenuation);
+                    float side = saturate(dot(N, l.direction));
+                    float fill = lerp(side, lb, .32) * (.58 - .14 * isSkin);
+                    color += albedo * l.color * (fill * l.distanceAttenuation * l.shadowAttenuation);
                 }
                 #endif
                 float3 ambient = SampleSH(N) * albedo * mask.a;
                 color += ambient * 0.9;
                 float ndv = saturate(dot(N, V));
-                float3 H = normalize(mainLight.direction + V);
+                float3 H = SafeNormalize(mainLight.direction + V);
                 float ndh = saturate(dot(N, H));
                 // PBR-nahes Specular, leicht gebaendert (Anime bleibt erkennbar)
                 float specPow = lerp(10.0, 240.0, smoothness * smoothness);

@@ -20,6 +20,9 @@ namespace DeadWorld
         private readonly Camera camera;
         private readonly Light key, edge, fill, top;
         private Component photoVolume;
+        private Transform leftEye, rightEye;
+        private Light previousSun;
+        private float cachedFocus = -1f, cachedAperture = -1f;
         private object depthOfField;
         private FieldInfo dofFocus, dofAperture;
         private readonly List<Material> paint = new();
@@ -86,7 +89,10 @@ namespace DeadWorld
             key.shadowStrength = .72f;
             key.shadowBias = .03f;
             key.shadowNormalBias = .28f;
-            SetupPhotoVolume();
+            previousSun = RenderSettings.sun;
+            RenderSettings.sun = key;
+            ConfigureCamera(camera, state.lowQuality);
+            if (!state.lowQuality && GraphicsSettings.currentRenderPipeline) SetupPhotoVolume();
             LightScene();
             Stage();
             CreateBackdrop();
@@ -112,13 +118,13 @@ namespace DeadWorld
             // Foto-Look: warmes Hauptlicht, dezenter Saum statt Neon-Flut,
             // Haarlicht von oben hinten trennt die Silhouette vom Hintergrund.
             key.color=light==2?new Color(.86f,.93f,1):new Color(1,.90f,.80f);
-            key.intensity=Mathf.Lerp(1.55f,1.85f,realism);
+            key.intensity=Mathf.Lerp(1.32f,1.48f,realism);
             edge.color=light==1?new Color(1,.48f,.30f):new Color(.35f,.80f,1);
-            edge.intensity=Mathf.Lerp(1.35f,.8f,realism)*(darkStyle==2?1.7f:1f);
+            edge.intensity=Mathf.Lerp(.81f,.58f,realism)*(darkStyle==2?1.38f:1f);
             fill.color=stage==0 && light==0?new Color(1,.55f,.68f):light==1?new Color(1,.66f,.52f):new Color(.62f,.75f,1);
-            fill.intensity=Mathf.Lerp(.52f,.65f,realism);
+            fill.intensity=Mathf.Lerp(.34f,.42f,realism);
             top.color=light==1?new Color(1,.78f,.60f):new Color(.92f,.97f,1);
-            top.intensity=Mathf.Lerp(.85f,1.05f,realism);
+            top.intensity=Mathf.Lerp(.50f,.62f,realism);
             camera.backgroundColor=light==1?new Color(.105f,.066f,.1f):new Color(.032f,.066f,.105f);
             Color ambient=light==2?new Color(.40f,.52f,.66f):new Color(.40f,.43f,.54f);
             RenderSettings.ambientMode=AmbientMode.Trilight;
@@ -155,10 +161,10 @@ namespace DeadWorld
                     "UnityEngine.Rendering.Universal.DepthOfField, Unity.RenderPipelines.Universal.Runtime");
                 if (depthOfField != null)
                 {
-                    SetVolumeValue(depthOfField, "mode", 1); // Bokeh
+                    SetVolumeValue(depthOfField, "mode", 2); // URP: 0 Off, 1 Gaussian, 2 Bokeh
                     SetVolumeValue(depthOfField, "focusDistance", 4f);
                     SetVolumeValue(depthOfField, "aperture", 4f);
-                    SetVolumeValue(depthOfField, "focalLength", 65f);
+                    SetVolumeValue(depthOfField, "focalLength", 48f);
                     SetVolumeValue(depthOfField, "bladeCount", 7);
                     dofFocus = depthOfField.GetType().GetField("focusDistance");
                     dofAperture = depthOfField.GetType().GetField("aperture");
@@ -175,8 +181,8 @@ namespace DeadWorld
                     "UnityEngine.Rendering.Universal.Bloom, Unity.RenderPipelines.Universal.Runtime");
                 if (bloom != null)
                 {
-                    SetVolumeValue(bloom, "threshold", .82f);
-                    SetVolumeValue(bloom, "intensity", .28f);
+                    SetVolumeValue(bloom, "threshold", 1.05f);
+                    SetVolumeValue(bloom, "intensity", .16f);
                     SetVolumeValue(bloom, "scatter", .6f);
                 }
                 object vignette = AddOverride(add, profile,
@@ -186,23 +192,26 @@ namespace DeadWorld
                     SetVolumeValue(vignette, "intensity", .18f);
                     SetVolumeValue(vignette, "smoothness", .5f);
                 }
-                // Post-Processing + SMAA an der Studiokamera einschalten.
-                Type camDataType = Type.GetType(
-                    "UnityEngine.Rendering.Universal.UniversalAdditionalCameraData, Unity.RenderPipelines.Universal.Runtime");
-                if (camDataType != null)
-                {
-                    Component camData = camera.gameObject.GetComponent(camDataType)
-                                        ?? camera.gameObject.AddComponent(camDataType);
-                    SetMember(camData, "renderPostProcessing", true);
-                    SetMember(camData, "antialiasing", 2); // SMAA
-                    SetMember(camData, "antialiasingQuality", 2);
-                }
             }
             catch (Exception e)
             {
                 Debug.LogWarning("[AEGIS] Studio-Foto-Volume nicht aktiv: " + e.Message);
             }
         }
+        // AEGIS creates its cameras after scene load. Editor camera settings do not reach them.
+        internal static void ConfigureCamera(Camera cam, bool low)
+        {
+            if (!GraphicsSettings.currentRenderPipeline) return;
+            Type type = Type.GetType("UnityEngine.Rendering.Universal.UniversalAdditionalCameraData, Unity.RenderPipelines.Universal.Runtime");
+            if (type == null) return;
+            var data = cam.GetComponent(type) ?? cam.gameObject.AddComponent(type);
+            cam.allowHDR = !low;
+            cam.allowMSAA = false;
+            SetMember(data, "renderPostProcessing", !low);
+            SetMember(data, "antialiasing", low ? 0 : 2);
+            if (!low) SetMember(data, "antialiasingQuality", 2);
+        }
+
         private static object AddOverride(MethodInfo add, object profile, string typeName)
         {
             Type t = Type.GetType(typeName);
@@ -245,16 +254,13 @@ namespace DeadWorld
         private void UpdatePhotoFocus(float distance)
         {
             if (depthOfField == null) return;
-            try
-            {
-                object focus = dofFocus?.GetValue(depthOfField);
-                if (focus != null) SetMember(focus, "value", Mathf.Max(.3f, distance));
-                object aperture = dofAperture?.GetValue(depthOfField);
-                // Portraet staerker unscharfer Hintergrund als Ganzkoerper.
-                if (aperture != null)
-                    SetMember(aperture, "value", (shot == 2 ? 2.4f : shot == 1 ? 3.4f : 5.6f) * Mathf.Lerp(1f,.65f,realism));
-            }
-            catch { /* Foto-Volume ist optional */ }
+            float focus = Mathf.Max(.3f, distance);
+            float aperture = Mathf.Lerp(7.1f, 4.8f, realism) + (shot == 0 ? 2f : 0f);
+            if (Mathf.Abs(focus - cachedFocus) < .002f && Mathf.Abs(aperture - cachedAperture) < .01f) return;
+            cachedFocus = focus;
+            cachedAperture = aperture;
+            SetMember(dofFocus?.GetValue(depthOfField), "value", focus);
+            SetMember(dofAperture?.GetValue(depthOfField), "value", aperture);
         }
         private Material Finish(Color c, float metal=0, float emission=0, float smooth=.46f)
         {
@@ -373,6 +379,13 @@ namespace DeadWorld
         {
             if(actor) {actor.SetActive(false); Object.Destroy(actor);}
             actor=Actors.Create(pivot,id,looks[id],tints[id],builds[id],muscle[id]);
+            leftEye = rightEye = null;
+            if (actor)
+                foreach (var bone in actor.GetComponentsInChildren<Transform>(true))
+                {
+                    if (bone.name == "eye.L") leftEye = bone;
+                    if (bone.name == "eye.R") rightEye = bone;
+                }
             CloneActorMaterials();
             if (actor) actorBaseScale=actor.transform.localScale;
             ApplyLook();
@@ -476,19 +489,24 @@ namespace DeadWorld
         }
         private void Frame(bool now)
         {
-            float h=Actors.Heights[id], f=shot==0?1:shot==1?.59f:.305f;
-            float y=shot==0?.46f:shot==1?.72f:.88f;
-            float factor=Tall && !hidden?Mathf.Max(1.48f,1.0f/(camera.aspect*1.14f)):1.0f;
-            float distance=h*(shot==0 && !Tall && !hidden?2.75f:2.39f)*f*zoom*factor;
-            float posY=h*y-(Tall&&!hidden?h*f*.21f:0);
+            pivot.localRotation = Quaternion.Euler(0,180+angle,0);
+            float h = Actors.Heights[id] * (1f + .02f * realism);
+            bool tracked = leftEye && rightEye;
+            Vector3 eyes = tracked ? (leftEye.position + rightEye.position) * .5f : pivot.position + Vector3.up * (.905f*h);
+            float frameHeight = h * (shot == 0 ? 1.21f : shot == 1 ? .75f : .385f);
+            float factor = Tall && !hidden ? Mathf.Max(1.48f,1.0f/(camera.aspect*1.14f)) : 1f;
+            // Keep the framing stable when changing the lens with the realism slider.
+            float distance = frameHeight * zoom * factor / (2f * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f));
+            float posY = shot == 0 ? h*.50f : shot == 1 ? h*.71f : eyes.y - .030f*h;
+            if (Tall && !hidden) posY -= frameHeight * .17f;
             Vector3 at = new(0,posY,-distance);
             camera.transform.position=Vector3.Lerp(camera.transform.position,at,now?1:1-Mathf.Exp(-11*Time.unscaledDeltaTime));
             Vector3 eye=camera.transform.position;
             float height=(15f-eye.z)*2*Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f)*Mathf.Max(1f,camera.aspect*.5f);
             skyline.localPosition=new Vector3(0,eye.y,15);
             skyline.localScale=new Vector3(2*height,height,1);
-            pivot.localRotation=Quaternion.Euler(0,180+angle,0);
-            UpdatePhotoFocus(distance);
+            // Depth of field uses camera-space depth, including during zoom transitions.
+            UpdatePhotoFocus(Vector3.Dot(eyes-eye,camera.transform.forward));
         }
         private void ResetView(){shot=0;angle=14;spin=false;zoom=1;}
         public void Tick()
@@ -599,6 +617,7 @@ namespace DeadWorld
         }
         public void Dispose()
         {
+            if (RenderSettings.sun == key) RenderSettings.sun = previousSun;
             room.SetActive(false);
             Object.Destroy(room);
             foreach(var mat in paint) Object.Destroy(mat);

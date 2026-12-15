@@ -43,6 +43,7 @@ namespace DeadWorld
             Machine.DisposeAssets();
             studio?.Dispose();
             world?.Audio.Dispose();
+            world?.ReleaseMaterials();
             Actors.Dispose();
         }
 

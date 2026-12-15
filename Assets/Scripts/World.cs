@@ -16,7 +16,9 @@ namespace DeadWorld
         };
         private readonly Light sun;
         private readonly Light rim;
-        private readonly Dictionary<Color, Material> materials = new();
+        private enum Finish { Concrete, Asphalt, Glass, LitWindow, Paint, Metal, Signal }
+        private readonly Dictionary<(Color, Finish, Vector2), Material> materials = new();
+        private Material road;
         public Campaign State;
         private GameObject model;
         private Animation animation;
@@ -46,9 +48,9 @@ namespace DeadWorld
         private void Build()
         {
             Box(new(0,-.22f,12), new(90,.42f,100), new(.28f,.32f,.36f));
-            Box(new(0,-.09f,14), new(11,.16f,52), new(.34f,.38f,.42f));
+            Box(new(0,-.084f,14), new(11,.16f,52), new(.34f,.38f,.42f), Finish.Asphalt);
             for (int i = 0; i < 13; i++)
-                Box(new(0,.01f,4 + i * 2.8f), new(.085f,.014f,1.08f), new(.72f,.60f,.37f));
+                Box(new(0,.01f,4 + i * 2.8f), new(.085f,.014f,1.08f), new(.72f,.60f,.37f), Finish.Paint);
             var random = new System.Random(143);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -61,8 +63,12 @@ namespace DeadWorld
                     Box(center, new(5,height,4.2f), new(.27f,.31f,.34f));
                     for (int floor = 1; floor < height - .3f; floor += 2)
                         for (int window = -1; window <= 1; window++)
+                        {
+                            bool lit = (floor+block+window)%4==0;
                             Box(center + new Vector3(window*1.35f, floor-center.y, -2.13f),
-                                new(.67f,.83f,.05f), (floor+block+window)%4==0 ? new(.65f,.48f,.25f) : new(.10f,.18f,.23f));
+                                new(.67f,.83f,.05f), lit ? new(.65f,.48f,.25f) : new(.10f,.18f,.23f),
+                                lit ? Finish.LitWindow : Finish.Glass);
+                        }
                 }
                 for (int i = 0; i < 3; i++)
                     Box(new(side*(2.5f+i*.65f), .41f, 1.65f), new(.64f,.81f,.42f), new(.41f,.42f,.37f));
@@ -70,14 +76,21 @@ namespace DeadWorld
             Box(new(0,.12f,-5), new(16,.25f,4.2f), new(.25f,.31f,.34f));
             for (int i = 0; i < Points.Length; i++)
             {
-                Box(Points[i] + Vector3.up*.48f, new(1.18f,.72f,.89f), new(.24f,.34f,.39f));
-                Box(Points[i] + new Vector3(0,.89f,.15f), new(.58f,.13f,.08f), new(.23f,.83f,.76f));
+                Box(Points[i] + Vector3.up*.48f, new(1.18f,.72f,.89f), new(.24f,.34f,.39f), Finish.Metal);
+                Box(Points[i] + new Vector3(0,.89f,.15f), new(.58f,.13f,.08f), new(.23f,.83f,.76f), Finish.Signal);
             }
         }
 
         public void SetWeather(int weather, bool low)
         {
             weather = Mathf.Clamp(weather, 0, 2);
+            Studio.ConfigureCamera(Camera, low);
+            if (road)
+            {
+                float gloss = weather == 1 ? .63f : .19f;
+                if (road.HasProperty("_Smoothness")) road.SetFloat("_Smoothness", gloss);
+                if (road.HasProperty("_Glossiness")) road.SetFloat("_Glossiness", gloss);
+            }
             Color ambient = weather == 0 ? new Color(.58f,.65f,.72f) : new Color(.60f,.65f,.70f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = ambient;
@@ -180,32 +193,64 @@ namespace DeadWorld
             return light;
         }
 
-        private void Box(Vector3 at, Vector3 size, Color tint) => Shape(PrimitiveType.Cube, at, size, tint, Root, true);
-
-        private GameObject Shape(PrimitiveType type, Vector3 at, Vector3 size, Color tint, Transform parent, bool obstacle)
+        private void Box(Vector3 at, Vector3 size, Color tint, Finish finish = Finish.Concrete)
         {
-            var body = GameObject.CreatePrimitive(type);
-            body.transform.SetParent(parent, false);
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.transform.SetParent(Root, false);
             body.transform.localPosition = at;
             body.transform.localScale = size;
-            if (!obstacle) body.GetComponent<Collider>().enabled = false;
-            if (!materials.TryGetValue(tint, out Material material))
+            bool horizontal = size.y < size.z;
+            Vector2 tile = new Vector2(Mathf.Max(1f, size.x / 3f),
+                Mathf.Max(1f, (horizontal ? size.z : size.y) / 3f));
+            var key = (tint, finish, tile);
+            if (!materials.TryGetValue(key, out Material material))
             {
-                string shaderName = GraphicsSettings.currentRenderPipeline ? "Universal Render Pipeline/Lit" : "Standard";
-                Shader shader = Shader.Find(shaderName) ?? Shader.Find("Standard");
-                material = new Material(shader) { color = tint };
-                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
-                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .18f);
-                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .23f);
-                var detail = Resources.Load<Texture2D>("AEGIS_Textures/Concrete_Normal");
-                if (detail && material.HasProperty("_BumpMap"))
-                { material.SetTexture("_BumpMap", detail);
-                  material.SetTextureScale("_BumpMap", new Vector2(4, 4));
-                  material.SetFloat("_BumpScale", .45f); material.EnableKeyword("_NORMALMAP"); }
-                materials.Add(tint, material);
+                bool urp = GraphicsSettings.currentRenderPipeline != null;
+                Shader shader = Shader.Find(urp ? "Universal Render Pipeline/Lit" : "Standard") ?? Shader.Find("Standard");
+                material = new Material(shader);
+                bool window = finish == Finish.Glass || finish == Finish.LitWindow;
+                string set = finish == Finish.Asphalt ? "Asphalt" : finish == Finish.Metal ? "Metal" :
+                    finish == Finish.Concrete ? "Concrete" : null;
+                Color color = tint;
+                if (set != null)
+                {
+                    var albedo = Resources.Load<Texture2D>("AEGIS_Textures/" + set + "_Albedo");
+                    var normal = Resources.Load<Texture2D>("AEGIS_Textures/" + set + "_Normal");
+                    if (albedo)
+                    {
+                        material.mainTexture = albedo;
+                        material.mainTextureScale = tile;
+                        color = Color.Lerp(tint, Color.white, finish == Finish.Asphalt ? .85f : .55f);
+                    }
+                    if (normal && material.HasProperty("_BumpMap"))
+                    {
+                        material.SetTexture("_BumpMap", normal);
+                        material.SetFloat("_BumpScale", .48f);
+                        material.EnableKeyword("_NORMALMAP");
+                    }
+                }
+                material.color = color;
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+                float gloss = window ? .82f : finish == Finish.Metal ? .46f : .17f;
+                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", gloss);
+                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", gloss);
+                if (finish == Finish.Metal) material.SetFloat("_Metallic", .58f);
+                if (finish == Finish.Asphalt) road = material;
+                if (finish == Finish.LitWindow || finish == Finish.Signal)
+                {
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor", finish == Finish.Signal ?
+                        new Color(.07f, 1.22f, 1.04f) : new Color(.76f, .39f, .14f));
+                }
+                materials.Add(key, material);
             }
             body.GetComponent<Renderer>().sharedMaterial = material;
-            return body;
+        }
+
+        public void ReleaseMaterials()
+        {
+            foreach (var m in materials.Values) UnityEngine.Object.Destroy(m);
+            materials.Clear();
         }
     }
 }

@@ -10,7 +10,7 @@ namespace DeadWorld
     {
         private readonly Transform tile=new GameObject("Gefechtsstand Nord").transform;
         private readonly Transform[] structures=new Transform[7];
-        private readonly Dictionary<Color,Material> palette=new();
+        private readonly Dictionary<(Color,Vector2),Material> palette=new();
         private readonly Campaign state;
         private readonly Camera camera;
         private readonly Color steel=new(.22f,.31f,.42f),wall=new(.64f,.71f,.76f),trim=new(.93f,.52f,.14f),
@@ -37,6 +37,7 @@ namespace DeadWorld
             RenderSettings.fog=false;
             camera=new GameObject("Bauansicht").AddComponent<Camera>();
             camera.transform.SetParent(tile,false);
+            Studio.ConfigureCamera(camera, state.lowQuality);
             camera.clearFlags=CameraClearFlags.SolidColor;
             camera.orthographic=true;
             camera.rect=new Rect(0,60/720f,908/1280f,598/720f);
@@ -84,7 +85,13 @@ namespace DeadWorld
             t.SetParent(host,false);
             t.localPosition=new(x,y,z);
             t.localScale=new(w,h,d);
-            if(!palette.TryGetValue(c,out var m))
+            string set = c == asphalt ? "Asphalt" : c == wall ? "Concrete" : c == steel ? "Metal" :
+                (c.r < .2f && c.g > .2f && c.b < .3f) ? "Ground" : null;
+            // Keep the material scale proportional to the longest visible face.
+            Vector2 tileSize = set == null ? Vector2.one : new Vector2(
+                Mathf.Max(1f, Mathf.Round(w / 2.5f)),
+                Mathf.Max(1f, Mathf.Round(Mathf.Max(h,d) / 2.5f)));
+            if(!palette.TryGetValue((c,tileSize),out var m))
             {
                 Shader shader=GraphicsSettings.currentRenderPipeline
                     ? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")
@@ -93,20 +100,34 @@ namespace DeadWorld
                 if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",c);
                 if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",.35f);
                 if(c==light||c==trim){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*.68f);}
-                string set=c==asphalt?"Asphalt":c==wall?"Concrete":c==steel?"Metal":
-                    (c.r<.2f&&c.g>.2f&&c.b<.3f)?"Ground":null;
-                if(set!=null)
+                if (set != null)
                 {
-                    var alb=Resources.Load<Texture2D>("AEGIS_Textures/"+set+"_Albedo");
-                    var nor=Resources.Load<Texture2D>("AEGIS_Textures/"+set+"_Normal");
-                    if(alb){Color tint=Color.Lerp(Color.white,c,.35f);m.color=tint;
-                        if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",tint);
-                        m.mainTexture=alb;m.mainTextureScale=new Vector2(8,8);
-                        if(m.HasProperty("_BaseMap")){m.SetTexture("_BaseMap",alb);m.SetTextureScale("_BaseMap",new Vector2(8,8));}
-                        if(nor&&m.HasProperty("_BumpMap")){m.SetTexture("_BumpMap",nor);
-                            m.SetTextureScale("_BumpMap",new Vector2(8,8));m.EnableKeyword("_NORMALMAP");}}
+                    string path = "AEGIS_Textures/" + set;
+                    var albedo = Resources.Load<Texture2D>(path + "_Albedo");
+                    var normal = Resources.Load<Texture2D>(path + "_Normal");
+                    var mask = Resources.Load<Texture2D>(path + "_MetallicSmoothness");
+                    if (albedo)
+                    {
+                        Color tint = Color.Lerp(Color.white,c,.35f);
+                        m.color = tint;
+                        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",tint);
+                        m.mainTexture = albedo;
+                        m.mainTextureScale = tileSize;
+                    }
+                    if (normal && m.HasProperty("_BumpMap"))
+                    {
+                        m.SetTexture("_BumpMap", normal);
+                        m.SetFloat("_BumpScale", .55f);
+                        m.EnableKeyword("_NORMALMAP");
+                    }
+                    if (mask && m.HasProperty("_MetallicGlossMap"))
+                    {
+                        m.SetTexture("_MetallicGlossMap", mask);
+                        m.EnableKeyword(GraphicsSettings.currentRenderPipeline ? "_METALLICSPECGLOSSMAP" : "_METALLICGLOSSMAP");
+                        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", c == steel ? .86f : .63f);
+                    }
                 }
-                palette.Add(c,m);
+                palette.Add((c,tileSize),m);
             }
             obj.GetComponent<Renderer>().sharedMaterial=m;
             return t;
