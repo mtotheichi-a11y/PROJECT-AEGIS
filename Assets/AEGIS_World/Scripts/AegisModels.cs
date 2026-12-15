@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -48,14 +49,36 @@ namespace AegisWorld
             matte.SetFloat("_Matte",1);
         }
 
+        static bool loadFailed;
         public static Transform Add(Transform parent,string key,Vector3 position=default,float yaw=0)
         {
-            if (!hard) Load();
+            // Kompatibilitaet: Ein fehlendes/kaputtes Modell darf die Szene
+            // nicht per Exception abbrechen. Sichtbar loggen, Platzhalter zeigen.
+            if (!hard && !loadFailed)
+            {
+                try { Load(); }
+                catch (Exception e)
+                {
+                    loadFailed = true;
+                    Debug.LogError("[AEGIS] Modellbibliothek nicht geladen: " + e.Message +
+                        " Platzhalter werden gezeigt, Rest der Szene laeuft.");
+                }
+            }
             var obj=new GameObject(key);
             obj.transform.SetParent(parent,false);
             obj.transform.localPosition=position;
             obj.transform.localRotation=Quaternion.Euler(0,yaw,0);
-            obj.AddComponent<MeshFilter>().sharedMesh=meshes[key];
+            if (!meshes.TryGetValue(key,out var mesh) || !mesh)
+            {
+                if (!loadFailed) Debug.LogWarning("[AEGIS] Modell fehlt: " + key);
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.name = key + " (Platzhalter)";
+                cube.transform.SetParent(obj.transform,false);
+                var col = cube.GetComponent<Collider>();
+                if (col) Object.Destroy(col);
+                return obj.transform;
+            }
+            obj.AddComponent<MeshFilter>().sharedMesh=mesh;
             obj.AddComponent<MeshRenderer>().sharedMaterial=
                 key.StartsWith("pine") || key.StartsWith("ridge") || key=="wheel" ? matte : hard;
             return obj.transform;
@@ -63,7 +86,13 @@ namespace AegisWorld
 
         public static Material Sky(Camera camera)
         {
-            var sky = new Material(Resources.Load<Shader>("AEGIS_EveningSky"));
+            var shader = Resources.Load<Shader>("AEGIS_EveningSky");
+            if (!shader)
+            {
+                Debug.LogWarning("[AEGIS] EveningSky-Shader fehlt, Ersatz-Himmel wird genutzt.");
+                shader = Shader.Find("Skybox/Procedural") ?? Shader.Find("Unlit/Color");
+            }
+            var sky = new Material(shader);
             camera.clearFlags=CameraClearFlags.Skybox;
             camera.gameObject.AddComponent<Skybox>().material=sky;
             return sky;
@@ -75,7 +104,7 @@ namespace AegisWorld
             meshes.Clear();
             if(hard) Object.Destroy(hard);
             if(matte) Object.Destroy(matte);
-            hard=matte=null;
+            hard=matte=null; loadFailed=false;
         }
     }
 }

@@ -25,8 +25,34 @@ namespace AEGIS.Graphics.Editor
         private const string PipelinePath = SettingsDir + "/AEGIS_URP_Pipeline.asset";
         private const string ProfilePath = SettingsDir + "/AEGIS_VolumeProfile.asset";
 
+        // Kompatibilitaet: Das Paket liefert kein fertiges URP-Pipeline-Asset
+        // (kein geratenes YAML). Frueher musste Michael das Menue manuell
+        // ausfuehren; ohne diesen Schritt lief das Projekt in Built-in und
+        // URP-Shader/Materialien waren pink bzw. "funktioniert nicht".
+        // Deshalb richtet sich URP beim ersten Oeffnen automatisch ein,
+        // idempotent und ohne Dialog. Fehler werden sichtbar geloggt,
+        // nie als Exception in den Editor geworfen.
+        [InitializeOnLoadMethod]
+        private static void AutoSetup()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isCompiling || EditorApplication.isUpdating ||
+                    EditorApplication.isPlayingOrWillChangePlaymode) return;
+                if (GraphicsSettings.defaultRenderPipeline != null) return;
+                try { SetupUrp(automatic: true); }
+                catch (Exception e)
+                {
+                    Debug.LogError("[AEGIS] Automatische URP-Einrichtung fehlgeschlagen: " +
+                        e.Message + " Bitte Menue AEGIS > URP einrichten ausfuehren.");
+                }
+            };
+        }
+
         [MenuItem("AEGIS/URP einrichten (Pipeline + Volume, PC-EXE)")]
-        public static void SetupUrp()
+        public static void SetupUrp() => SetupUrp(automatic: false);
+
+        public static void SetupUrp(bool automatic)
         {
             Type rendererDataType = Type.GetType(
                 "UnityEngine.Rendering.Universal.UniversalRendererData, Unity.RenderPipelines.Universal.Runtime");
@@ -34,6 +60,13 @@ namespace AEGIS.Graphics.Editor
                 "UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset, Unity.RenderPipelines.Universal.Runtime");
             if (rendererDataType == null || pipelineType == null)
             {
+                if (automatic)
+                {
+                    Debug.LogWarning("[AEGIS] URP-Paket noch nicht importiert, " +
+                        "automatische Einrichtung uebersprungen. Nach dem Paket-Import " +
+                        "Menue AEGIS > URP einrichten ausfuehren.");
+                    return;
+                }
                 EditorUtility.DisplayDialog("AEGIS URP",
                     "URP-Paket noch nicht importiert. Bitte Unity das Paket " +
                     "com.unity.render-pipelines.universal (17.0.x, siehe " +
@@ -85,8 +118,14 @@ namespace AEGIS.Graphics.Editor
             QualitySettings.shadowCascades = 4;
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
 
-            CreateGlobalVolume();
-            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            try { CreateGlobalVolume(); }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[AEGIS] Globales Volume nicht gesetzt: " + e.Message);
+            }
+            AssetDatabase.SaveAssets();
+            if (!automatic)
+                EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             Debug.Log("[AEGIS] URP eingerichtet: " + PipelinePath +
                 " (MSAA 4x, Render Scale 1.0, HDR an, Schatten 2048/55 m). " +
                 "Jetzt Play druecken und Studio/HQ/Arena pruefen, danach " +
