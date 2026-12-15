@@ -27,13 +27,15 @@ namespace AegisWorld
             float smoothness = .4f, float emission = 0f, Vector3 euler = default)
             => AegisBuildings.Part(p, n, PrimitiveType.Cylinder, pos, scale, c, smoothness, emission, euler);
 
-        public static void Build(Transform parent)
+        public static void Build(Transform parent, bool approach = false)
         {
             if (parent.Find("AEGIS Tor-Szene Charlie")) return;
             var t = new GameObject("AEGIS Tor-Szene Charlie").transform;
             t.SetParent(parent, false);
 
-            Portal(t);
+            // Charlie has its own near portal. Leave the four approaches clear up to z=22.
+            if (approach) t.localPosition = Vector3.forward * 9f;
+            else Portal(t);
             Barrier(t);
             GuardHouse(t);
             SandbagPost(t);
@@ -201,7 +203,7 @@ namespace AegisWorld
                 var spot = new GameObject("Tor Flutlicht").AddComponent<Light>();
                 spot.transform.SetParent(t, false);
                 spot.transform.localPosition = new Vector3(x, 6.35f, 18.9f);
-                spot.transform.LookAt(new Vector3(s * .8f, .4f, 20.4f));
+                spot.transform.LookAt(t.TransformPoint(new Vector3(s * .8f, .4f, 20.4f)));
                 spot.type = LightType.Spot;
                 spot.color = new Color(1f, .80f, .55f);
                 spot.intensity = 260f;

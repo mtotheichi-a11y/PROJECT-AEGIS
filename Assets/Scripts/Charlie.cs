@@ -8,6 +8,7 @@ namespace DeadWorld
     {
         public static void Build(Transform root)
         {
+            AegisGateScene.Build(root, approach:true);
             var gate=new GameObject("Nordtor 03").transform;
             gate.SetParent(root,false);
             Color night = new(.09f,.14f,.19f), amber = new(1f,.45f,.08f);
@@ -29,7 +30,7 @@ namespace DeadWorld
                     Box(gate,"Bodenlicht",new(s*5.26f,.024f,5+j*2.7f),new(.09f,.035f,.82f),amber,.35f,1.2f);
                     AegisModels.Add(gate,"pine"+(j%3),new(s*(13+j%3),0,14+j*3),j*57);
                 }
-                for(int j=0;j<4;j++)
+                for(int j=0;j<2;j++)
                     AegisModels.Add(gate,"cargo",new(s*7.9f,0,17+j*4),s*90);
                 AegisVehicles.Truck(gate,new(s*9,0,1.5f),90);
                 for(int j=0;j<3;j++)
