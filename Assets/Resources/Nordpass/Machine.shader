@@ -3,7 +3,8 @@ Shader "AEGIS/NordpassMachine" {
     // _Flash = Treffer-Aufblitzen (Machine.cs setzt _Flash per Material).
     // Gleicher Shader-Name/Property wie Built-in, Code bleibt unveraendert.
     // Erster SubShader: URP mit Licht + Schatten. Zweiter: Built-in-Original.
-    Properties { _Flash ("Impact", Range(0,1)) = 0 }
+    Properties { _Matte ("Matte", Float) = 0
+        _Flash ("Impact", Range(0,1)) = 0 }
     SubShader {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
         Pass {
@@ -24,7 +25,7 @@ Shader "AEGIS/NordpassMachine" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _Flash;
+                float _Flash; float _Matte;
             CBUFFER_END
             struct Attributes {
                 float4 positionOS : POSITION;
@@ -55,8 +56,8 @@ Shader "AEGIS/NordpassMachine" {
                 #ifdef UNITY_COLORSPACE_GAMMA
                   metal = LinearToSRGB(metal); // URP-Name, LinearToGammaSpace gibt es nur in Built-in/UnityCG
                 #endif
-                float smoothness = 0.57;
-                float metallic = 0.32;
+                float smoothness = lerp(0.57,0.12,_Matte);
+                float metallic = lerp(0.32,0.0,_Matte);
                 float3 N = NormalizeNormalPerPixel(IN.normalWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(IN.positionWS);
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
@@ -82,6 +83,8 @@ Shader "AEGIS/NordpassMachine" {
                 float3 refl = reflect(-V, N);
                 color += GlossyEnvironmentReflection(refl, IN.positionWS, 1.0 - smoothness, 1.0)
                        * metallic * smoothness * metal;
+                float edge = pow(1.0 - saturate(dot(N,V)), 3.0);
+                color += half3(.12,.22,.29) * edge * (1.0 - _Matte) * (0.25 + .75 * ndl);
                 color += IN.color.a * metal * 1.65 + _Flash * 0.56;
                 color = MixFog(color, IN.fog);
                 return half4(color, 1.0);
@@ -100,7 +103,7 @@ Shader "AEGIS/NordpassMachine" {
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl" // LerpWhiteTo fuer Shadows.hlsl (URP 17 bindet es nicht selbst ein)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _Flash;
+                float _Flash; float _Matte;
             CBUFFER_END
             float3 _LightDirection;
             struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
@@ -129,7 +132,7 @@ Shader "AEGIS/NordpassMachine" {
             #pragma fragment DepthFrag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _Flash;
+                float _Flash; float _Matte;
             CBUFFER_END
             struct A { float4 positionOS : POSITION; };
             struct V { float4 positionCS : SV_POSITION; };

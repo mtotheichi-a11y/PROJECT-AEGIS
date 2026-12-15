@@ -7,7 +7,7 @@ namespace AegisWorld
     /// <summary>Prozedurale AEGIS-Gebäude aus detaillierten Bauteilen, URP-Materialien, keine externen Assets.</summary>
     public static class AegisBuildings
     {
-        private static readonly Dictionary<Color, Material> Cache = new Dictionary<Color, Material>();
+        private static readonly Dictionary<(Color,float,float), Material> Cache = new Dictionary<(Color,float,float), Material>();
         public static readonly Color Wall = new Color(.52f, .58f, .60f);
         public static readonly Color WallDark = new Color(.30f, .36f, .39f);
         public static readonly Color Roof = new Color(.16f, .20f, .23f);
@@ -18,9 +18,15 @@ namespace AegisWorld
         public static readonly Color Warning = new Color(.95f, .72f, .12f);
         public static readonly Color Concrete = new Color(.42f, .45f, .47f);
 
+        internal static void ReleaseMaterials()
+        {
+            foreach (var m in Cache.Values) if (m) Object.Destroy(m);
+            Cache.Clear();
+        }
+
         public static Material Mat(Color c, float smoothness = .35f, float emission = 0f)
         {
-            if (Cache.TryGetValue(c, out var m) && emission <= 0) return m;
+            if (Cache.TryGetValue((c,smoothness,emission), out var m) && m) return m;
             Shader shader = GraphicsSettings.currentRenderPipeline
                 ? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")
                 : Shader.Find("Standard");
@@ -34,7 +40,7 @@ namespace AegisWorld
                 m.SetColor("_EmissionColor", c * emission);
             }
             ApplyTexture(m, c);
-            if (emission <= 0) Cache[c] = m;
+            Cache[(c,smoothness,emission)] = m;
             return m;
         }
 

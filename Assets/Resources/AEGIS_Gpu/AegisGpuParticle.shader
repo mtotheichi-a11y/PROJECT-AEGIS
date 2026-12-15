@@ -27,9 +27,10 @@ Shader "AEGIS/GpuParticle"
                 Varyings OUT;
                 Particle p = _Particles[IN.instanceID + _InstanceOffset];
                 float alive = step(0.0, p.velLife.w);
-                float3 right = float3(UNITY_MATRIX_V[0][0], UNITY_MATRIX_V[1][0], UNITY_MATRIX_V[2][0]);
-                float3 up = float3(UNITY_MATRIX_V[0][1], UNITY_MATRIX_V[1][1], UNITY_MATRIX_V[2][1]);
-                float3 world = p.posSize.xyz + (right * IN.positionOS.x + up * IN.positionOS.y) * p.posSize.w * alive;
+                float3 right = UNITY_MATRIX_V[0].xyz;
+                float3 up = UNITY_MATRIX_V[1].xyz;
+                float3 axis = p.posSize.w < 0 ? -p.velLife.xyz * .84 : up;
+                float3 world = p.posSize.xyz + (right * IN.positionOS.x + axis * IN.positionOS.y) * abs(p.posSize.w) * alive;
                 OUT.positionCS = TransformWorldToHClip(world);
                 OUT.uv = IN.uv;
                 OUT.color = p.color;

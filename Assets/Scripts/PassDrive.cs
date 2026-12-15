@@ -10,6 +10,7 @@ namespace DeadWorld
     {
         private readonly GameObject route = new("Nordpass");
         private readonly Camera camera;
+        private readonly Material sky;
         private readonly Transform[] cars = new Transform[4];
         private readonly List<Transform>[] tires = {new(),new(),new(),new()};
         private readonly AegisWorld.AegisPassCarFx[] carFx = new AegisWorld.AegisPassCarFx[4];
@@ -18,7 +19,7 @@ namespace DeadWorld
         private const float Radius = 48;
         private const float Loop = Radius*Mathf.PI*2;
         private float path, lateral, speed, steering, roll;
-        private readonly Color snow=new(.75f,.84f,.91f), glass=new(.08f,.18f,.25f), rubber=new(.055f,.066f,.08f);
+        private readonly Color snow=new(.75f,.84f,.91f), glass=new(.08f,.18f,.25f);
         public int Current {get;private set;}
         public float Kmh=>Mathf.Abs(speed)*3.6f;
         public float Height=>cars[Current].position.y;
@@ -66,12 +67,18 @@ namespace DeadWorld
             camera.backgroundColor=new(.44f,.67f,.83f);
             camera.farClipPlane=270;
             camera.fieldOfView=57;
+            Studio.ConfigureCamera(camera,false);
             var sun=new GameObject("Passlicht").AddComponent<Light>();
             sun.type=LightType.Directional;
             sun.shadows=LightShadows.Soft;
             sun.transform.SetParent(route.transform,false);
             sun.transform.rotation=Quaternion.Euler(49,33,0);
             sun.intensity=1.1f;
+            sky = AegisWorld.AegisModels.Sky(camera);
+            sky.SetColor("_TopColor",new Color(.23f,.46f,.72f));
+            sky.SetColor("_HorizonColor",new Color(.68f,.78f,.88f));
+            sky.SetFloat("_Cover",.53f);
+            sky.SetVector("_SunDirection",-sun.transform.forward);
             ground=BuildRoad();
             AegisWorld.AegisNordpassLandscape.Decorate(route.transform,camera,Road,Loop);
             for(int i=0;i<cars.Length;i++)BuildCar(i);
@@ -108,16 +115,6 @@ namespace DeadWorld
                         Prop(route.transform,marker+Vector3.up*.79f,new(.19f,.15f,.19f),i%12==0?Color.yellow:snow);
                     }
                 }
-                if(i%6==0)
-                {
-                    float high=13+14*Mathf.Abs(Mathf.Sin(i*.73f));
-                    var peak=Road(a,42+11*Mathf.Sin(i));
-                    Prop(route.transform,peak,new(27,high*2,28),new(.32f,.42f,.52f),PrimitiveType.Sphere);
-                    Prop(route.transform,peak+Vector3.up*(high*.78f),new(17,high*.52f,18),snow,PrimitiveType.Sphere);
-                    var tree=Road(a,-15-i%14);
-                    Prop(route.transform,tree+Vector3.up*2,new(.47f,4,.47f),rubber);
-                    Prop(route.transform,tree+Vector3.up*4,new(3,3,3),new(.1f,.32f,.29f),PrimitiveType.Capsule);
-                }
             }
             var m=new Mesh{name="Nordpass · 302 m",vertices=points.ToArray(),subMeshCount=4};
             for(int j=0;j<4;j++) m.SetTriangles(faces[j],j);
@@ -133,58 +130,29 @@ namespace DeadWorld
             var car=cars[id]=new GameObject(Names[id]).transform;
             car.SetParent(route.transform,false);
             bool coupe=id==2, rescue=id==3;
-            Color shell=heavy?new(.38f,.46f,.3f):coupe?new(.91f,.31f,.08f):rescue?snow:new(.18f,.36f,.51f);
             float length=heavy?4.5f:rescue?4.88f:coupe?4.03f:3.74f;
-            Prop(car,new(0,.61f,0),new(1.84f,.57f,length),shell);
-            if(coupe)
-            {
-                Prop(car,new(0,.96f,-.21f),new(1.59f,.61f,2.38f),glass,PrimitiveType.Sphere);
-                Prop(car,new(0,1.18f,-.38f),new(1.32f,.22f,1.38f),shell,PrimitiveType.Sphere);
-                Prop(car,new(0,1.14f,-1.85f),new(2.07f,.076f,.31f),rubber).localRotation=Quaternion.Euler(-9,0,0);
-                for(int s=-1;s<=1;s+=2)
-                {
-                    Prop(car,new(s*.62f,.96f,-1.8f),new(.074f,.35f,.078f),glass);
-                    Prop(car,new(s*.26f,.904f,1.24f),new(.12f,.018f,1.49f),rubber);
-                    Prop(car,new(s*.92f,.38f,0),new(.11f,.16f,1.73f),rubber);
-                }
-            }
-            else if(rescue)
-            {
-                Prop(car,new(0,1.29f,1.37f),new(1.77f,.81f,1.34f),glass);
-                Prop(car,new(0,1.75f,1.35f),new(1.89f,.15f,1.54f),shell);
-                Prop(car,new(0,1.39f,-.84f),new(1.92f,1.58f,3.21f),shell);
-                Prop(car,new(0,1.19f,-.84f),new(1.951f,.33f,3.23f),new Color(.83f,.19f,.04f));
-                for(int s=-1;s<=1;s+=2)
-                {
-                    Prop(car,new(s*.49f,1.75f,-2.458f),new(.62f,.46f,.054f),glass);
-                    Prop(car,new(s*.66f,2.25f,-2.23f),new(.38f,.145f,.24f),new(.08f,.52f,1));
-                }
-                Prop(car,new(0,1.42f,-2.49f),new(.046f,1.43f,.04f),rubber);
-            }
-            else
-            {
-                Prop(car,new(0,1.08f,heavy?.85f:-.15f),new(1.67f,.55f,heavy?1.64f:2.28f),glass);
-                Prop(car,new(0,1.42f,heavy?.85f:-.15f),new(1.76f,.16f,heavy?1.75f:2.38f),shell);
-                if(heavy) Prop(car,new(0,1.05f,-.89f),new(1.84f,.6f,2.4f),shell);
-            }
+            AegisWorld.AegisModels.Add(car, "car"+id);
             for(int s=-1;s<=1;s+=2)
             {
-                Prop(car,new(s*.7f,.68f,-length/2),new(.33f,.14f,.065f),new(.96f,.09f,.07f));
-                Prop(car,new(s*.66f,.66f,length/2),new(.41f,.15f,.066f),new(1,.95f,.71f));
-                if(!coupe&&!rescue)Prop(car,new(s*.84f,1.09f,heavy?.75f:-.21f),new(.084f,.55f,.13f),shell);
                 foreach(float axle in heavy?new[]{-1.49f,-.48f,1.47f}:rescue?new[]{-1.61f,1.59f}:new[]{-1.16f,1.15f})
                 {
                     var hub=new GameObject("Rad").transform;
                     hub.SetParent(car,false);
                     hub.localPosition=new(s*.94f,.403f,axle);
                     tires[id].Add(hub);
-                    Prop(hub,Vector3.zero,new(.8f,.14f,.8f),rubber,PrimitiveType.Cylinder).localRotation=Quaternion.Euler(0,0,90);
-                    Prop(hub,new(s*.15f,0,0),new(.46f,.02f,.46f),shell,PrimitiveType.Cylinder).localRotation=Quaternion.Euler(0,0,90);
-                    Prop(hub,new(s*.177f,0,0),new(.03f,.06f,.39f),glass);
+                    AegisWorld.AegisModels.Add(hub,"wheel");
                 }
             }
             carFx[id]=AegisWorld.AegisNordpassLandscape.EnhanceCar(car,id,length);
         }
+#if UNITY_EDITOR
+        internal void ReviewAngle()
+        {
+            var car = cars[Current];
+            camera.transform.position = car.TransformPoint(new Vector3(3.2f,1.9f,5.7f));
+            camera.transform.LookAt(car.position + Vector3.up*.92f);
+        }
+#endif
         public void Select(int id)
         {
             Current=id;
@@ -225,7 +193,7 @@ namespace DeadWorld
             AegisWorld.AegisAudio.Drive(0f);
             AegisWorld.AegisNordpassLandscape.Restore();
             route.SetActive(false);
-            Object.Destroy(route);Object.Destroy(ground);
+            Object.Destroy(route);Object.Destroy(ground);Object.Destroy(sky);
             foreach(Material mat in paint.Values) Object.Destroy(mat);
         }
     }

@@ -14,9 +14,6 @@ namespace AegisWorld
     {
         private static readonly Color Snow = new Color(.82f, .88f, .94f);
         private static readonly Color SnowBright = new Color(.93f, .96f, .99f);
-        private static readonly Color Pine = new Color(.10f, .26f, .20f);
-        private static readonly Color PineDark = new Color(.07f, .19f, .16f);
-        private static readonly Color Trunk = new Color(.30f, .22f, .16f);
         private static readonly Color Rock = new Color(.36f, .40f, .45f);
         private static readonly Color RockDark = new Color(.27f, .31f, .37f);
         private static readonly Color Wood = new Color(.42f, .32f, .21f);
@@ -169,25 +166,9 @@ namespace AegisWorld
                 float angle = i * Mathf.PI * 2f / 26f;
                 float radius = 150f + Rand(i + 900) * 45f;
                 float height = 34f + Rand(i + 950) * 34f;
-                var at = new Vector3(Mathf.Cos(angle) * radius, height * .32f, Mathf.Sin(angle) * radius);
-                Part(root, "Berg", PrimitiveType.Sphere, at,
-                    new Vector3(70f + Rand(i + 970) * 40f, height * 1.15f, 60f), RockDark, .15f);
-                Part(root, "Bergschnee", PrimitiveType.Sphere, at + Vector3.up * (height * .42f),
-                    new Vector3(42f, height * .5f, 38f), Snow, .2f);
-            }
-
-            // --- Wolken als flache, helle Ballen ---
-            for (int i = 0; i < 14; i++)
-            {
-                float angle = Rand(i + 1100) * Mathf.PI * 2f;
-                float radius = 60f + Rand(i + 1150) * 110f;
-                var at = new Vector3(Mathf.Cos(angle) * radius, 46f + Rand(i + 1200) * 22f,
-                    Mathf.Sin(angle) * radius);
-                var cloud = Root(root, "Wolke", at, Rand(i + 1250) * 360f);
-                for (int b = 0; b < 4; b++)
-                    Part(cloud, "Wolkenballen", PrimitiveType.Sphere,
-                        new Vector3((b - 1.5f) * 6f, Rand(i * 4 + b + 1300) * 2f, 0),
-                        new Vector3(13f - b * 1.6f, 3.2f, 8f), SnowBright, .1f);
+                var at = new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
+                var peak = AegisModels.Add(root,"ridge"+(i%4),at, i*137f);
+                peak.localScale = new Vector3(56f,height,58f);
             }
 
             // --- Nebel für Tiefe, alter Zustand wird in Restore zurückgesetzt ---
@@ -223,19 +204,7 @@ namespace AegisWorld
         private static void PineTree(Transform parent, Vector3 at, float scale, int seed)
         {
             var t = Root(parent, "Nadelbaum", at, Rand(seed + 77) * 360f);
-            Part(t, "Stamm", PrimitiveType.Cylinder, new Vector3(0, .8f * scale, 0),
-                new Vector3(.34f * scale, 1.6f * scale, .34f * scale), Trunk, .25f);
-            for (int layer = 0; layer < 3; layer++)
-            {
-                float y = (1.7f + layer * 1.25f) * scale;
-                float width = (3.1f - layer * .85f) * scale;
-                Part(t, "Krone", PrimitiveType.Sphere, new Vector3(0, y, 0),
-                    new Vector3(width, 1.9f * scale, width), layer % 2 == 0 ? Pine : PineDark, .2f);
-                Part(t, "Schnee auf Krone", PrimitiveType.Sphere, new Vector3(0, y + .62f * scale, 0),
-                    new Vector3(width * .82f, .55f * scale, width * .82f), SnowBright, .25f);
-            }
-            Part(t, "Spitze", PrimitiveType.Sphere, new Vector3(0, 5.6f * scale, 0),
-                new Vector3(.7f * scale, 1.3f * scale, .7f * scale), PineDark, .2f);
+            AegisModels.Add(t,"pine"+(seed%3)).localScale=Vector3.one*scale;
         }
 
         private static void RockCluster(Transform parent, Vector3 at, float scale, int seed)
@@ -303,10 +272,12 @@ namespace AegisWorld
             go.transform.SetParent(camera, false);
             go.transform.localPosition = new Vector3(0, 7f, 6f);
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.loop = true;
             main.playOnAwake = true;
-            main.startLifetime = 3.2f;
+            main.startLifetime = 4.5f;
+            main.prewarm = true;
             main.startSpeed = 0f;
             main.startSize = new ParticleSystem.MinMaxCurve(.03f, .08f);
             main.maxParticles = 700;
@@ -319,8 +290,15 @@ namespace AegisWorld
             shape.scale = new Vector3(34f, .4f, 40f);
             var velocity = ps.velocityOverLifetime;
             velocity.enabled = true;
-            velocity.y = new ParticleSystem.MinMaxCurve(-2.6f);
-            velocity.x = new ParticleSystem.MinMaxCurve(-.7f);
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.y = new ParticleSystem.MinMaxCurve(-3.2f,-1.85f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-.44f,.56f);
+            velocity.x = new ParticleSystem.MinMaxCurve(-1.35f,-.35f);
+            var noise = ps.noise;
+            noise.enabled=true;
+            noise.strength=.32f;
+            noise.frequency=.37f;
+            noise.scrollSpeed=.45f;
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = AegisCombatFx.ParticleMat();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -331,17 +309,13 @@ namespace AegisWorld
         public static AegisPassCarFx EnhanceCar(Transform car, int id, float length)
         {
             // Zusatzdetails je Fahrzeugtyp.
-            Box(car, "Dachreling links", new Vector3(-.72f, 1.56f, 0), new Vector3(.07f, .07f, length * .52f),
-                AegisBuildings.Steel, .6f);
-            Box(car, "Dachreling rechts", new Vector3(.72f, 1.56f, 0), new Vector3(.07f, .07f, length * .52f),
-                AegisBuildings.Steel, .6f);
+            if(id==0)
+                for(int s=-1;s<=1;s+=2)
+                    Box(car,"Dachreling",new Vector3(s*.61f,1.595f,-.2f),new Vector3(.06f,.065f,1.9f),AegisBuildings.Steel,.6f);
             Box(car, "Kennzeichen", new Vector3(0, .52f, -length / 2 - .04f), new Vector3(.52f, .15f, .03f),
                 ReflectorWhite, .6f, .25f);
-            Box(car, "Antenne", new Vector3(.78f, 1.75f, -length * .34f), new Vector3(.03f, .75f, .03f),
-                AegisBuildings.Steel, .6f);
-            if (id == 1)
-                Box(car, "Ersatzrad", new Vector3(0, .95f, -length / 2 - .18f), new Vector3(.78f, .78f, .24f),
-                    new Color(.06f, .07f, .08f), .3f);
+            if(id==1)
+                AegisModels.Add(car,"wheel",new Vector3(0,.96f,-length/2-.2f),90);
             if (id == 3)
                 Box(car, "Blaulichtbalken", new Vector3(0, 2.32f, length * .28f), new Vector3(1.15f, .13f, .34f),
                     new Color(.10f, .45f, 1f), .6f, 1.4f);
@@ -405,6 +379,7 @@ namespace AegisWorld
             go.transform.SetParent(transform, false);
             go.transform.localPosition = localPos;
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.loop = true;
             main.playOnAwake = true;

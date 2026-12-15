@@ -72,17 +72,7 @@ namespace AegisWorld
             var hub = new GameObject("Rad").transform;
             hub.SetParent(t, false);
             hub.localPosition = new Vector3(x, radius, z);
-            AegisBuildings.Part(hub, "Reifen", PrimitiveType.Cylinder, Vector3.zero,
-                new Vector3(radius * 2, width, radius * 2), Rubber, .25f, 0, new Vector3(0, 0, 90));
-            AegisBuildings.Part(hub, "Felge", PrimitiveType.Cylinder, new Vector3(Mathf.Sign(x) * width * .55f, 0, 0),
-                new Vector3(radius * 1.05f, .08f, radius * 1.05f), OliveDark, .5f, 0, new Vector3(0, 0, 90));
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * Mathf.PI / 3f;
-                AegisBuildings.Box(hub, "Radmutter",
-                    new Vector3(Mathf.Sign(x) * width * .62f, Mathf.Sin(a) * radius * .34f, Mathf.Cos(a) * radius * .34f),
-                    new Vector3(.07f, .09f, .09f), Steel, .6f);
-            }
+            AegisModels.Add(hub,"wheel").localScale = new Vector3(width/.32f, radius/.40f, radius/.40f);
             t.GetComponent<AegisVehicle>().Wheels.Add(hub);
             return hub;
         }
@@ -149,7 +139,7 @@ namespace AegisWorld
             Headlights(t, .78f, 1.12f, -2.32f);
             AegisBuildings.Box(t, "Dachreling", new Vector3(0, 2.18f, .28f), new Vector3(1.7f, .10f, 2.2f), OliveDark, .45f);
             AegisBuildings.Box(t, "Antenne", new Vector3(.92f, 3.05f, 1.38f), new Vector3(.045f, 1.9f, .045f), Steel, .6f, 0, new Vector3(6, 0, -4));
-            AegisBuildings.Box(t, "Ersatzrad", new Vector3(0, 1.25f, 2.42f), new Vector3(1.0f, 1.0f, .28f), Rubber, .25f);
+            AegisModels.Add(t,"wheel",new Vector3(0,1.25f,2.42f),90).localScale = Vector3.one*1.22f;
             Wheel(t, -1.02f, -1.55f, .54f, .44f); Wheel(t, 1.02f, -1.55f, .54f, .44f);
             Wheel(t, -1.02f, 1.55f, .54f, .44f); Wheel(t, 1.02f, 1.55f, .54f, .44f);
             return t;

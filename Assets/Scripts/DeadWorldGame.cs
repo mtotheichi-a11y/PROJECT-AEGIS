@@ -54,6 +54,8 @@ namespace DeadWorld
             drive?.Dispose();
             CloseGallery();
             Machine.DisposeAssets();
+            AegisModels.Dispose();
+            AegisBuildings.ReleaseMaterials();
             studio?.Dispose();
             world?.Audio.Dispose();
             world?.ReleaseMaterials();

@@ -1,58 +1,10 @@
-using System;
 using UnityEngine;
 
 namespace AegisWorld
 {
-    /// <summary>
-    /// Hängt Gebäude/Fahrzeuge in bestehende Code-Welten ein, ohne Gameplay zu ändern:
-    /// sucht die Wurzeln „Stützpunkt Nord“ (Welt/Arena) und „Gefechtsstand Nord“ (HQ-Bauansicht)
-    /// und dekoriert jede genau einmal. Kollisionsfrei (Collider aus), Park-/Randpositionen.
-    /// </summary>
-    public sealed class AegisWorldSpawner : MonoBehaviour
+    // Attach once per actual root, including rebuilt HQ scenes.
+    public static class AegisWorldSpawner
     {
-        private bool worldDone, hqDone;
-        private float timer;
-
-        private void Update()
-        {
-            timer -= Time.deltaTime;
-            if (timer > 0) return;
-            timer = .5f;
-            // GameObject.Find findet keine inaktiven Wurzeln (Welt startet deaktiviert):
-            // deshalb alle Transforms inkl. inaktiver durchsuchen, Namensvarianten erlauben.
-            if (!worldDone)
-            {
-                var root = FindRoot("Stützpunkt Nord", "Stuetzpunkt Nord", "Stützpunkt", "World");
-                if (root && root.gameObject.activeInHierarchy)
-                {
-                    try { DecorateWorld(root); worldDone = true; Debug.Log("[AEGIS] Stützpunkt dekoriert: Gebäude und Fahrzeuge sichtbar platziert."); }
-                    catch (Exception ex) { worldDone = true; Debug.LogError("[AEGIS] Dekoration Stützpunkt fehlgeschlagen: " + ex); }
-                }
-            }
-            if (!hqDone)
-            {
-                var root = FindRoot("Gefechtsstand Nord", "Gefechtsstand", "Headquarters");
-                if (root && root.gameObject.activeInHierarchy)
-                {
-                    try { DecorateHeadquarters(root); hqDone = true; }
-                    catch (Exception ex) { hqDone = true; Debug.LogError("[AEGIS] Dekoration Gefechtsstand fehlgeschlagen: " + ex); }
-                }
-            }
-            if (worldDone && hqDone) enabled = false;
-        }
-
-        private static Transform FindRoot(params string[] names)
-        {
-            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
-            {
-                if (t == null || t.hideFlags != HideFlags.None) continue;
-                if (!t.gameObject.scene.IsValid()) continue;
-                foreach (string n in names)
-                    if (string.Equals(t.name, n, StringComparison.OrdinalIgnoreCase)) return t;
-            }
-            return null;
-        }
-
         public static void DecorateWorld(Transform root)
         {
             if (root.Find("AEGIS Gebäude und Fahrzeuge")) return;
@@ -63,8 +15,8 @@ namespace AegisWorld
             // Werkstatt, Quartier, Hangar) statt solider Kulissen.
             AegisInteriors.BuildAll(t);
             AegisBuildings.Barracks(t, new Vector3(-11.5f, 0, 16f), 90);
-            AegisBuildings.WatchTower(t, new Vector3(-8.2f, 0, -3.5f), 25);
-            AegisBuildings.WatchTower(t, new Vector3(8.2f, 0, 9f), -155);
+            AegisBuildings.WatchTower(t, new Vector3(-10.2f, 0, -6.8f), 25);
+            AegisBuildings.WatchTower(t, new Vector3(16.8f, 0, 9f), -155);
             AegisBuildings.WallWithGate(t, new Vector3(0, 0, 21f), 0, 20f);
 
             for (int i = 0; i < 5; i++)
@@ -99,6 +51,8 @@ namespace AegisWorld
             AegisVehicles.Apc(t, new Vector3(13.8f, 0, -4f), 180);
             AegisBuildings.StreetLamp(t, new Vector3(-12.4f, 0, 0), 90);
             AegisBuildings.StreetLamp(t, new Vector3(12.4f, 0, 0), -90);
+            AegisModels.Add(t,"cargo",new Vector3(4.5f,0,-10.05f));
+            AegisModels.Add(t,"cargo",new Vector3(4.5f,.56f,-10.05f));
             AegisProps.FillHeadquarters(t);
         }
     }

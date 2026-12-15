@@ -76,6 +76,7 @@ namespace DeadWorld
                 }
             }
             for(int i=0;i<7;i++)Refresh(i);
+            AegisWorld.AegisWorldSpawner.DecorateHeadquarters(tile);
         }
         private Transform Box(Transform host,float x,float y,float z,float w,float h,float d,Color c,PrimitiveType type=PrimitiveType.Cube)
         {
@@ -159,6 +160,10 @@ namespace DeadWorld
             Box(t,0,y+.112f,-1.54f,4.4f,.08f,.1f,accent);
             for(int j=0;j<lv;j++)Box(t,-2+j*.37f,y+.13f,1.34f,.23f,.16f,.27f,light);
             for(int s=-1;s<=1;s+=2)Box(t,s*2.21f,y*.5f,-1.55f,.19f,y,.17f,steel);
+            if (kind!=0 && kind!=3)
+                AegisWorld.AegisModels.Add(t,"entry",new Vector3(0,.15f,-1.575f),180).localScale = new Vector3(.65f,y*.35f,.48f);
+            if (kind==6 || kind==4)
+                AegisWorld.AegisModels.Add(t,"vent",new Vector3(1.76f,y+.09f,-.36f)).localScale=Vector3.one*.67f;
             if(kind==0||kind==3)
             {
                 for(int s=-1;s<=1;s+=2)
@@ -171,7 +176,8 @@ namespace DeadWorld
                         Box(t,s*1.54f,y+1.35f,.53f,.55f,.09f,.55f,trim,PrimitiveType.Cylinder);
                     }
                 }
-                if(kind==3)for(int j=0;j<3;j++)Box(t,-1.48f+1.5f*j,y+.22f,0,1.15f,.27f,2.3f,glass);
+                if(kind==3)for(int j=0;j<3;j++)
+                    AegisWorld.AegisModels.Add(t,"solar",new Vector3(-1.48f+1.5f*j,y+.09f,0),90);
             }
             if(kind==1)for(int j=0;j<4;j++)
             {

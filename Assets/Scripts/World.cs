@@ -19,6 +19,7 @@ namespace DeadWorld
         private enum Finish { Concrete, Asphalt, Glass, LitWindow, Paint, Metal, Signal }
         private readonly Dictionary<(Color, Finish, Vector2), Material> materials = new();
         private Material road;
+        private readonly Material skyDome;
         public Campaign State;
         private GameObject model;
         private Animation animation;
@@ -34,6 +35,7 @@ namespace DeadWorld
             Camera.transform.SetParent(Root);
             Camera.clearFlags = CameraClearFlags.SolidColor;
             Camera.fieldOfView = 52;
+            skyDome = AegisWorld.AegisModels.Sky(Camera);
             Audio=new Signals(Camera.gameObject);
             Camera.nearClipPlane = .05f;
             Camera.farClipPlane = 105;
@@ -43,6 +45,7 @@ namespace DeadWorld
             sun.shadows = LightShadows.Soft;
             rim = Illuminate("Konturlicht", new Vector3(27, 154), new Color(.54f, .75f, 1f), .38f);
             Build();
+            AegisWorld.AegisWorldSpawner.DecorateWorld(Root);
         }
 
         private void Build()
@@ -55,11 +58,10 @@ namespace DeadWorld
             for (int side = -1; side <= 1; side += 2)
             {
                 Box(new(side*5.8f,.08f,13), new(1.15f,.20f,50), new(.34f,.37f,.40f));
-                Box(new(side*6.8f,1.25f,1.6f), new(3.2f,2.5f,.64f), new(.29f,.34f,.37f));
                 for (int block = 0; block < 7; block++)
                 {
                     float height = 3 + random.Next(8);
-                    Vector3 center = new(side*(10 + random.Next(4)), height/2, 8 + block*5.3f);
+                    Vector3 center = new(side*(20 + random.Next(4)), height/2, 8 + block*5.3f);
                     Box(center, new(5,height,4.2f), new(.27f,.31f,.34f));
                     for (int floor = 1; floor < height - .3f; floor += 2)
                         for (int window = -1; window <= 1; window++)
@@ -99,6 +101,13 @@ namespace DeadWorld
             RenderSettings.ambientIntensity = 1.15f;
             Color sky = weather == 0 ? new(.37f,.46f,.55f) : weather == 1 ? new(.24f,.31f,.38f) : new(.51f,.56f,.60f);
             Camera.backgroundColor = sky;
+            skyDome.SetColor("_TopColor", weather==0 ? new Color(.15f,.35f,.59f) : sky*.78f);
+            skyDome.SetColor("_HorizonColor",sky);
+            skyDome.SetColor("_GroundColor",sky*.78f);
+            skyDome.SetColor("_SunColor",new Color(1f,.77f,.54f)*(weather==0 ? 1f : .07f));
+            skyDome.SetVector("_SunDirection",-sun.transform.forward);
+            skyDome.SetFloat("_Cover",weather==0 ? .29f : weather==1 ? .99f : .8f);
+            sun.color=weather==0 ? new Color(1f,.88f,.72f) : new Color(.73f,.84f,1f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = sky;
@@ -251,6 +260,7 @@ namespace DeadWorld
         {
             foreach (var m in materials.Values) UnityEngine.Object.Destroy(m);
             materials.Clear();
+            UnityEngine.Object.Destroy(skyDome);
         }
     }
 }

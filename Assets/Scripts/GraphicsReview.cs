@@ -34,15 +34,50 @@ namespace DeadWorld
             OpenPost();
             yield return CaptureReview("06-HQ");
             ExitPost();
+            var room = new Vector3(-10.6f,0,-.5f);
+            world.Player.position = room + new Vector3(1.3f,.25f,-.5f);
+            world.Camera.transform.position = room + new Vector3(0,7.2f,-4.4f);
+            world.Camera.transform.LookAt(room + Vector3.forward*.45f);
+            yield return new WaitForSeconds(.35f);
+            yield return CaptureReview("07-Besatzung");
+            PreviewCamera();
+            yield return new WaitForSeconds(.25f);
+
+            OpenGallery();
+            for (int i=0; i<Machine.Names.Length; i++)
+            {
+                if (i!=0) DisplayMachine(i);
+                gallery.Body.transform.position = Vector3.zero;
+                yield return CaptureReview("08-" + Machine.Assets[i]);
+            }
+            CloseGallery();
+            NewDrive();
+            for (int i=0; i<PassDrive.Names.Length; i++)
+            {
+                drive.Select(i);
+                drive.ReviewAngle();
+                yield return CaptureReview("09-" + PassDrive.Names[i]);
+            }
+            LeavePass();
+
+            state.weather = 0;
+            world.SetWeather(0,false);
+            defense = new Defense(world, state);
+            defense.Tick(1f/60,0,false,false,null);
+            yield return CaptureReview("10-Arena-Klar");
+            state.weather = 2;
+            world.SetWeather(2,false);
+            defense.Tick(1f/60,0,false,false,null);
+            yield return CaptureReview("11-Arena-Nebel");
             state.weather = 1;
             world.SetWeather(1,false);
-            defense = new Defense(world, state);
             for (int i=0; i<45; i++)
             {
                 defense.Tick(1f/60,0,false,false,null);
                 yield return null;
             }
-            yield return CaptureReview("07-Arena-Regen");
+            yield return new WaitForSeconds(1f);
+            yield return CaptureReview("12-Arena-Regen");
             File.WriteAllText(Path.Combine(reviewDir,"Fertig.txt"),"Bilder gespeichert. Bitte Sichtprüfung vor dem EXE-Build durchführen.");
         }
 

@@ -355,7 +355,6 @@ namespace AegisWorld
             var go = new GameObject("AEGIS UI Overlay");
             DontDestroyOnLoad(go);
             go.AddComponent<AegisUiOverlay>();
-            go.AddComponent<AegisWorldSpawner>();
         }
 
         private void Update()

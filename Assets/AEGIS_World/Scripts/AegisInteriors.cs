@@ -181,25 +181,18 @@ namespace AegisWorld
                 AegisBuildings.Steel, .6f);
         }
 
-        private static void NpcFigure(Transform t, float x, float z, float yaw, Color uniform, Color accent)
+        private static void NpcFigure(Transform room,float x,float z,float yaw,int member,int tint)
         {
-            var g = new GameObject("NPC-Standplatz").transform;
-            g.SetParent(t, false); g.localPosition = new Vector3(x, 0, z);
-            g.localRotation = Quaternion.Euler(0, yaw, 0);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Box(g, "Bein", new Vector3(s * .13f, .42f, 0), new Vector3(.19f, .84f, .22f), uniform, .35f);
-                Box(g, "Stiefel", new Vector3(s * .13f, .06f, -.05f), new Vector3(.2f, .12f, .34f),
-                    AegisBuildings.WallDark, .4f);
-                Box(g, "Arm", new Vector3(s * .36f, 1.12f, 0), new Vector3(.15f, .66f, .18f), uniform, .35f,
-                    0, new Vector3(0, 0, s * 7));
-            }
-            Box(g, "Torso", new Vector3(0, 1.18f, 0), new Vector3(.52f, .72f, .3f), uniform, .35f);
-            Box(g, "Weste", new Vector3(0, 1.2f, -.17f), new Vector3(.44f, .52f, .07f), Olive, .4f);
-            Box(g, "Accent", new Vector3(0, 1.42f, -.22f), new Vector3(.3f, .07f, .03f), accent, .5f, .8f);
-            Sph(g, "Kopf", new Vector3(0, 1.74f, 0), new Vector3(.34f, .4f, .34f), Skin, .35f);
-            Cyl(g, "Kappe", new Vector3(0, 1.92f, 0), new Vector3(.38f, .14f, .38f), uniform, .4f);
-            Box(g, "Kappenschirm", new Vector3(0, 1.88f, -.24f), new Vector3(.3f, .04f, .2f), uniform, .4f);
+            var pivot = new GameObject("Besatzung " + DeadWorld.Actors.Key(member)).transform;
+            pivot.SetParent(room,false);
+            pivot.localPosition = new Vector3(x,.18f,z);
+            pivot.localRotation = Quaternion.Euler(0,yaw+180f,0);
+            var model = DeadWorld.Actors.Create(pivot,member,0,tint,0,0,true);
+            if (!model) return;
+            var animation = model.GetComponentInChildren<Animation>();
+            if (animation)
+                foreach (AnimationState clip in animation)
+                    if (clip.enabled) clip.normalizedTime = (member * .37f) % 1;
         }
 
         private static void CeilingLamp(Transform t, float x, float z, float y)
@@ -216,6 +209,7 @@ namespace AegisWorld
             t.SetParent(parent, false);
             t.localPosition = center;
             const float th = .26f; // Wandstaerke
+            AegisModels.Add(t,"entry",new Vector3(doorSide*w/2,.12f,0),doorSide*90f);
             // Boden + Fundament + Weg zur Tuer
             Box(t, "Boden", new Vector3(0, .09f, 0), new Vector3(w, .18f, d), floor, .3f);
             Box(t, "Fundament", new Vector3(0, .03f, 0), new Vector3(w + .7f, .1f, d + .7f),
@@ -233,6 +227,7 @@ namespace AegisWorld
                 // Fensterband aussen + innen sichtbar (Emissive)
                 for (int i = -1; i <= 1; i++)
                 {
+                    AegisModels.Add(t,"bay",new Vector3(i*w*.3f,h*.62f,s*(d/2+.065f)),s<0?180:0);
                     Box(t, "Fenster", new Vector3(i * w * .3f, h * .62f, s * (d / 2 + .02f)),
                         new Vector3(1.05f, .95f, .06f), AegisBuildings.WindowWarm, .85f, .75f);
                     Box(t, "Fensterrahmen", new Vector3(i * w * .3f, h * .62f, s * (d / 2 - th - .02f)),
@@ -282,8 +277,9 @@ namespace AegisWorld
                 AegisBuildings.Roof, .25f);
             Box(roof, "Dachrand", new Vector3(0, h + .55f, 0), new Vector3(w * .55f, .3f, d * .5f),
                 AegisBuildings.WallDark, .3f);
-            Box(roof, "Klimaanlage", new Vector3(-w * .3f, h + .75f, d * .22f),
-                new Vector3(1.2f, .6f, .9f), AegisBuildings.Steel, .55f);
+            AegisModels.Add(roof,"vent",new Vector3(-w*.32f,h+.44f,d*.22f));
+            for(int j=-1;j<=1;j++)
+                AegisModels.Add(roof,"solar",new Vector3(0,h+.70f,1.35f*j));
             Cyl(roof, "Antenne", new Vector3(w * .38f, h + 1.6f, -d * .3f),
                 new Vector3(.07f, 2.6f, .07f), AegisBuildings.Steel, .6f);
             Box(roof, "Antennenlicht", new Vector3(w * .38f, h + 2.95f, -d * .3f),
@@ -323,7 +319,7 @@ namespace AegisWorld
                                       new Vector3(0, 0, -4), new Vector3(5, 0, -5), new Vector3(7, 0, -5) })
                 Solid(p.x, p.z, 1.25f, .95f);
             // Fahrzeuge an der Strasse (ungefaehre Huelle)
-            Solid(4.6f, 1.5f, 2.2f, 4.6f); Solid(-4.6f, 7f, 2.5f, 6.4f);
+            Solid(4.6f, 1.5f, 2.2f, 4.6f); Solid(-4.6f, 7.4f, 2.5f, 7.4f);
             Solid(4.5f, 12f, 2.7f, 6.2f); Solid(-4.6f, -1f, 2.2f, 4.6f);
             Solid(-11.5f, 16f, 4.8f, 8.6f); // solide Baracken-Kulisse Nordwest
 
@@ -361,8 +357,8 @@ namespace AegisWorld
             Box(t, "Karte", new Vector3(.6f, 1.8f, -3.58f), new Vector3(2.6f, 1.5f, .06f),
                 new Color(.55f, .62f, .48f), .4f, .25f);
             Box(t, "Kartenlinie", new Vector3(.6f, 1.8f, -3.53f), new Vector3(2.2f, .07f, .03f), Red, .5f, .8f);
-            NpcFigure(t, -1.9f, 1.9f, 90, Olive, AegisBuildings.Accent);
-            NpcFigure(t, 2.2f, -.9f, -90, new Color(.30f, .36f, .42f), AegisBuildings.Accent);
+            NpcFigure(t, -1.9f, 1.9f, 90, 4, 1);
+            NpcFigure(t, 2.2f, -.9f, -90, 1, 3);
             AegisProps.CrateStack(t, new Vector3(2.5f, .18f, 3.2f), 12, 2);
         }
 
@@ -396,7 +392,7 @@ namespace AegisWorld
                 new Color(.3f, .95f, .45f), .6f, 1.5f);
             Box(t, "Trennvorhang", new Vector3(.95f, 1.45f, 1.35f), new Vector3(.06f, 2.2f, 2.0f),
                 new Color(.62f, .78f, .80f), .2f);
-            NpcFigure(t, -.6f, -1.6f, -90, White, Red);
+            NpcFigure(t, -.6f, -1.6f, -90, 5, 5);
             AegisProps.CrateStack(t, new Vector3(-2.6f, .18f, .9f), -10, 2);
         }
 
@@ -430,7 +426,7 @@ namespace AegisWorld
             AegisProps.TireStack(t, new Vector3(2.45f, .18f, 2.9f), 15);
             AegisProps.Barrels(t, new Vector3(2.3f, .18f, -1.4f), 0);
             AegisProps.Generator(t, new Vector3(2.35f, .18f, 1.1f), 90);
-            NpcFigure(t, -1.35f, 1.8f, -90, new Color(.36f, .34f, .30f), AegisBuildings.Warning);
+            NpcFigure(t, -1.35f, 1.8f, -90, 3, 2);
         }
 
         private static void QuartersInterior(Transform parent)
@@ -465,7 +461,7 @@ namespace AegisWorld
                 Screen, .5f, .45f);
             AegisProps.Bush(t, new Vector3(-2.6f, .18f, 3.15f), .75f);
             DeskWithMonitor(t, 1.2f, 3.15f, 180);
-            NpcFigure(t, -.2f, -.4f, 160, new Color(.42f, .46f, .40f), new Color(.85f, .45f, .62f));
+            NpcFigure(t, -.2f, -.4f, 160, 2, 4);
         }
 
         private static void HangarInterior(Transform parent)
@@ -505,7 +501,7 @@ namespace AegisWorld
                 AegisBuildings.Warning, .5f);
             Box(t, "Kranhaken", new Vector3(.9f, 3.55f, 0), new Vector3(.16f, 1.15f, .16f),
                 AegisBuildings.Steel, .6f);
-            NpcFigure(t, -1.7f, 1.9f, 120, Olive, AegisBuildings.Accent);
+            NpcFigure(t, -1.7f, 1.9f, 120, 6, 3);
         }
 
         // ---------- Leere Flaechen fuellen ----------
@@ -570,6 +566,15 @@ namespace AegisWorld
         private Transform roof;
         private Rect room;
         private float timer;
+        private Transform player;
+        private readonly List<GameObject> crew = new();
+
+        private void Start()
+        {
+            foreach (Transform child in transform)
+                if (child.name.StartsWith("Besatzung ")) crew.Add(child.gameObject);
+            player = transform.root.Find("Einsatzfigur");
+        }
 
         public void Setup(Transform roofGroup, Rect roomRect)
         {
@@ -582,10 +587,12 @@ namespace AegisWorld
             timer -= Time.deltaTime;
             if (timer > 0 || !roof) return;
             timer = .15f;
-            var player = GameObject.Find("Einsatzfigur");
+
             bool inside = player && room.Contains(new Vector2(player.transform.position.x,
                 player.transform.position.z));
             if (roof.gameObject.activeSelf == inside) roof.gameObject.SetActive(!inside);
+            foreach (var member in crew)
+                if (member && member.activeSelf != inside) member.SetActive(inside);
         }
     }
 }

@@ -46,14 +46,14 @@ namespace DeadWorld
             return true;
         }
 
-        public static GameObject Create(Transform pivot, int id, int look, int tint, int width, int muscle)
+        public static GameObject Create(Transform pivot, int id, int look, int tint, int width, int muscle, bool crew = false)
         {
             id = Mathf.Clamp(id, 0, Campaign.Team.Length - 1);
             look = Mathf.Clamp(look, 0, Outfits.Length - 1);
             tint = Mathf.Clamp(tint, 0, Colors.Length - 1);
             if (!Available(id, look)) look = 0;
             GameObject prefab = Resources.Load<GameObject>(Path(id, look));
-            if (!prefab && look != 0) return Create(pivot,id,0,tint,width,muscle);
+            if (!prefab && look != 0) return Create(pivot,id,0,tint,width,muscle,crew);
             if (!prefab && id < 5) { look = 2; prefab = Resources.Load<GameObject>(Path(id, look)); }
             if (!prefab) { Debug.LogError("Fehlendes Modell " + Key(id)); return null; }
             var actor = Object.Instantiate(prefab, pivot, false);
@@ -83,7 +83,7 @@ namespace DeadWorld
                 actor.transform.localPosition = Vector3.Scale(actor.transform.localPosition -
                     new Vector3(bounds.center.x,bounds.min.y,bounds.center.z),scale);
             }
-            AegisCombatFx.AttachWeapon(actor, id);
+            if (!crew) AegisCombatFx.AttachWeapon(actor, id);
             AegisGpu.AttachSpringBones(actor);
             return actor;
         }

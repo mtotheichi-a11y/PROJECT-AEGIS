@@ -250,7 +250,8 @@ namespace AegisWorld
                 uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
                 triangles = new[] { 0, 1, 2, 0, 2, 3 }
             };
-            quad.RecalculateBounds();
+            // The shader expands positions in world space, independently of the identity matrices.
+            quad.bounds = new Bounds(Vector3.zero,Vector3.one*300f);
             ready = true;
         }
 
@@ -343,8 +344,8 @@ namespace AegisWorld
                                 Random.Range(-.6f, .6f)),
                             new Color(.95f, .97f, 1f, .9f), 9f, Random.Range(.035f, .08f));
                     else
-                        Spawn(pos, new Vector3(-1.2f, -13f, 0f),
-                            new Color(.65f, .78f, .95f, .55f), 1.4f, Random.Range(.02f, .035f));
+                        Spawn(pos, new Vector3(-1.4f + .8f*Mathf.Sin(Time.time*.74f), Random.Range(-16f,-12f), .32f),
+                            new Color(.65f, .78f, .95f, .55f), 1.4f, -Random.Range(.013f, .023f));
                 }
                 if (emit > 0) FlushDirty();
             }

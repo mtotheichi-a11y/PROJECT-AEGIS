@@ -33,6 +33,8 @@ namespace DeadWorld
             try
             {
                 AegisTools.ValidateImport(false);
+                if (!Resources.Load<TextAsset>("Nordpass/Visuals"))
+                    throw new InvalidDataException("Nordpass/Visuals.bytes fehlt.");
                 var scene = EditorSceneManager.OpenScene(Scene);
                 if (!GraphicsSettings.currentRenderPipeline)
                 {
@@ -82,7 +84,7 @@ namespace DeadWorld
             if (mode != PlayModeStateChange.EnteredEditMode) return;
             EditorApplication.update -= Monitor;
             SessionState.EraseString(Run);
-            bool ok = Directory.GetFiles(folder,"*.png").Length == 14 && File.Exists(Path.Combine(folder,"Fertig.txt")) && !File.Exists(Path.Combine(folder,"Fehler.txt"));
+            bool ok = Directory.GetFiles(folder,"*.png").Length == 27 && File.Exists(Path.Combine(folder,"Fertig.txt")) && !File.Exists(Path.Combine(folder,"Fehler.txt"));
             File.AppendAllText(Path.Combine(folder,"Test.txt"), ok ? "Technischer Durchlauf OK. Bilder noch prüfen.\n" : "FEHLER oder Abbruch. Keine Build-Freigabe.\n");
             EditorApplication.delayCall += () => EditorUtility.RevealInFinder(Path.Combine(folder,"Test.txt"));
         }

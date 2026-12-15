@@ -92,6 +92,7 @@ namespace DeadWorld
             }
             waist=nodes["Waist"]; thorax=nodes["Thorax"]; mask=nodes["Mask"];
             armor=thorax.GetComponent<Renderer>();
+            AegisWorld.AegisModels.Add(mask,"crest"+kind);
             for(int i=0;i<2;i++)
             {
                 string side=i==0?"L":"R";
