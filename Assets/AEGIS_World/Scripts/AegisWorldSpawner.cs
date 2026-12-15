@@ -34,6 +34,9 @@ namespace AegisWorld
 
             // Props/Stationsdetails: Laufbereich bleibt frei, Stationen erkennbar
             AegisProps.FillBase(t);
+
+            // Charlie-Showcase: nur die Szene am Tor ausbauen
+            AegisGateScene.Build(t);
         }
 
         public static void DecorateHeadquarters(Transform root)
