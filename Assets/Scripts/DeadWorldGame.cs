@@ -197,7 +197,7 @@ namespace DeadWorld
         {
             world.Player.position = new Vector3(1.7f,0,-.8f);
             world.Player.rotation = Quaternion.Euler(0, 164, 0);
-            world.Camera.transform.position = new Vector3(.9f,1.52f,-4.05f);
+            world.Camera.transform.position = new Vector3(.95f,1.45f,-3.18f);
             world.Camera.transform.LookAt(new Vector3(.79f,1.04f,-.5f));
         }
 
@@ -209,7 +209,6 @@ namespace DeadWorld
             AegisAudio.Muted = state.mute;
             AegisAudio.Music(true);
             defense = new Defense(world, state);
-            world.Camera.transform.position = new Vector3(.62f,1.86f,-3.65f);
         }
 
         private void EndMission(bool win, bool abort)

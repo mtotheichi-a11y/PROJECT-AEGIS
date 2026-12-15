@@ -23,6 +23,8 @@ namespace DeadWorld
             Application.logMessageReceived += OnLog;
         }
 
+        public static void StartFromLauncher() => EditorApplication.delayCall += Begin;
+
         [MenuItem("AEGIS/Grafik testen (Studio, HQ, Arena)", false, 2)]
         static void Begin()
         {
@@ -95,7 +97,7 @@ namespace DeadWorld
             var error = Path.Combine(Folder,"Fehler.txt");
             if (!File.Exists(error) && !File.Exists(Path.Combine(Folder,"Fertig.txt")))
             {
-                if (EditorApplication.timeSinceStartup - started < 150) return;
+                if (EditorApplication.timeSinceStartup - started < 360) return;
                 File.WriteAllText(error, "Zeitlimit erreicht. Game-Tab sichtbar lassen und Play nicht pausieren.");
             }
             stopping = true;

@@ -155,10 +155,16 @@ namespace AegisWorld
         /// <summary>Ambiente: "rain", "wind" oder "" (aus).</summary>
         public static void Ambience(string name)
         {
+            // Stop requests must never recreate audio sources during scene teardown.
+            if (string.IsNullOrEmpty(name))
+            {
+                ambienceName = "";
+                if (ambienceSource && ambienceSource.isPlaying) ambienceSource.Stop();
+                return;
+            }
             Ensure();
-            if (ambienceName == name && (name == "" || ambienceSource.isPlaying)) return;
-            ambienceName = name ?? "";
-            if (ambienceName == "") { ambienceSource.Stop(); return; }
+            if (ambienceName == name && ambienceSource.isPlaying) return;
+            ambienceName = name;
             var clip = Clip("ambience_" + ambienceName);
             if (!clip) { ambienceSource.Stop(); return; }
             ambienceSource.clip = clip;
@@ -169,8 +175,8 @@ namespace AegisWorld
         /// <summary>Nordpass: Wind-/Fahrgeraeusch, Staerke 0..1 folgt Tempo.</summary>
         public static void Drive(float strength)
         {
+            if (strength <= .02f) { if (driveSource && driveSource.isPlaying) driveSource.Stop(); return; }
             Ensure();
-            if (strength <= .02f) { if (driveSource.isPlaying) driveSource.Stop(); return; }
             var clip = Clip("ambience_wind");
             if (!clip) return;
             if (!driveSource.isPlaying) { driveSource.clip = clip; driveSource.Play(); }

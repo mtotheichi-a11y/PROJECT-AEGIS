@@ -81,11 +81,15 @@ namespace DeadWorld
             return true;
         }
 
+        static readonly Vector3 FollowOffset = new(.62f,1.86f,-3.22f);
+
         public Defense(World world, Campaign state)
         {
             this.world = world;
             this.state = state;
             world.Player.position = Vector3.zero;
+            // Start the live mission and the graphics review at the same camera pose.
+            world.Camera.transform.position = FollowOffset;
             world.Player.rotation = Quaternion.identity;
             world.ShowCharacter(state.active,true);
             FormTeam();
@@ -113,7 +117,7 @@ namespace DeadWorld
             world.Player.position = position;
             world.Animate(Mathf.Abs(movement) > .01f, guard, true, delta);
             world.Strafe(movement);
-            Vector3 cameraOffset = highCamera ? new(1.6f,4.3f,-6.8f) : precision ? new(.65f,1.8f,-2.05f) : new(.62f,1.86f,-3.65f);
+            Vector3 cameraOffset = highCamera ? new(1.6f,4.3f,-6.8f) : precision ? new(.65f,1.8f,-2.05f) : FollowOffset;
             world.Camera.transform.position = Vector3.Lerp(world.Camera.transform.position, position + cameraOffset, 1-Mathf.Exp(-11*delta));
             world.Camera.transform.LookAt(position + new Vector3(.35f,1.1f,9));
             cooldown -= delta;
@@ -270,12 +274,13 @@ namespace DeadWorld
 
         public void Clear()
         {
-            AegisCombatFx.SetRain(world.Player.position, false);
+            AegisCombatFx.SetRain(Vector3.zero, false);
             AegisAudio.Ambience("");
             ClearTeam();
             Rumble.Stop();
             foreach (Enemy enemy in enemies)
             {
+                if (!enemy.body) continue;
                 enemy.body.SetActive(false);
                 Object.Destroy(enemy.body);
             }

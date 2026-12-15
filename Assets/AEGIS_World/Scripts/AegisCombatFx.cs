@@ -291,8 +291,13 @@ namespace AegisWorld
 
         public static void SetRain(Vector3 follow, bool raining)
         {
-            if (Quality == 0) raining = false;
-            Manager.Rain(follow, raining);
+            if (!raining || Quality == 0)
+            {
+                AegisGpu.StopWeather();
+                if (manager) manager.StopRain();
+                return;
+            }
+            Manager.Rain(follow, true);
         }
 
         // ---------- Waffenbau (Primitive, Collider aus, Blickrichtung +Z) ----------
@@ -621,6 +626,12 @@ namespace AegisWorld
             renderer.sharedMaterial = AegisCombatFx.Mat(color, 0f, true);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             bubbles.Add(new BubbleFx { Go = go, Life = duration, Max = duration });
+        }
+
+        internal void StopRain()
+        {
+            if (rain && raining) rain.Stop();
+            raining = false;
         }
 
         public void Rain(Vector3 follow, bool active)
