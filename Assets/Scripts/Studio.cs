@@ -368,6 +368,28 @@ namespace DeadWorld
             LightScene();
         }
 
+#if UNITY_EDITOR
+        internal void ReviewPose(int index, int outfit, int framing, float blend)
+        {
+            ResetView();
+            hidden = true;
+            looks[index] = outfit;
+            shot = framing;
+            realism = blend;
+            Choose(index);
+            if (!actor || !leftEye || !rightEye || looks[index] != outfit)
+                throw new InvalidOperationException("Modell oder Augen fehlen: " + Actors.Key(index));
+            Frame(true);
+            foreach (Transform eye in new[] {leftEye, rightEye})
+            {
+                Vector3 v = camera.WorldToViewportPoint(eye.position);
+                if (!(v.z > camera.nearClipPlane && v.x > 0 && v.x < 1 && v.y > 0 && v.y < 1))
+                    throw new InvalidOperationException("Augen außerhalb des Bilds: " + Actors.Key(index));
+            }
+            if (!actorMats.Exists(m => m.HasProperty("_EyePart") && m.GetFloat("_EyePart") == 1f))
+                throw new InvalidOperationException("Iris-Material fehlt: " + Actors.Key(index));
+        }
+#endif
         private void Choose(int index)
         {
             id=(index+Campaign.Team.Length)%Campaign.Team.Length;

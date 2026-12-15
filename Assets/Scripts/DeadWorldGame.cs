@@ -23,10 +23,23 @@ namespace DeadWorld
 
         private void Awake()
         {
+#if UNITY_EDITOR
+            reviewDir = UnityEditor.SessionState.GetString("AEGIS.GraphicsRun", "");
+            if (Reviewing) state = new Campaign();
+            else
+#endif
             state = Progress.Load(out notice);
             world = new World { State = state };
             world.ShowCharacter(state.active);
             world.SetWeather(state.weather, state.lowQuality);
+#if UNITY_EDITOR
+            if (Reviewing)
+            {
+                PreviewCamera();
+                StartCoroutine(ReviewGraphics());
+                return;
+            }
+#endif
             AegisAudio.Muted = state.mute;
             AegisAudio.Music(true);
             PreviewCamera();
@@ -70,6 +83,9 @@ namespace DeadWorld
 
         private void Update()
         {
+#if UNITY_EDITOR
+            if (Reviewing) return;
+#endif
             Rumble.Tick();
             if(showGear || (defense!=null && defense.paused))Rumble.Stop();
             if (Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen=!Screen.fullScreen;
@@ -262,6 +278,9 @@ namespace DeadWorld
 
         private void OnGUI()
         {
+#if UNITY_EDITOR
+            if (Reviewing) return;
+#endif
             if (studio != null)
             {
                 int command = studio.Draw();
