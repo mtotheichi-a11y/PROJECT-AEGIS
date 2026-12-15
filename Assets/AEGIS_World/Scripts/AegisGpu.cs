@@ -66,7 +66,7 @@ namespace AegisWorld
         /// <summary>Funken-Burst ueber Compute. false = Aufrufer nutzt Fallback.</summary>
         public static bool Sparks(Vector3 at, Color color, int count, float speed)
         {
-            if (!ComputeSupported || AegisCombatFx.Quality == 0) return false;
+            if (!ComputeSupported || AegisCombatFx.Quality == 0 || !Manager.CanDraw) return false;
             Manager.Burst(at, color, count, speed, 5.5f, 0.55f, 0.045f);
             return true;
         }
@@ -75,7 +75,7 @@ namespace AegisWorld
         /// false = Aufrufer nutzt das bisherige ParticleSystem.</summary>
         public static bool Weather(Vector3 follow, bool active, bool snow)
         {
-            if (!ComputeSupported) return false;
+            if (!ComputeSupported || !Manager.CanDraw) return false;
             Manager.SetWeather(follow, active, snow);
             return true;
         }
@@ -210,6 +210,11 @@ namespace AegisWorld
         private Mesh quad;
         private int cursor;
         private bool ready;
+        internal bool CanDraw => ready && material && material.enableInstancing && material.shader.isSupported;
+        private MaterialPropertyBlock drawProperties;
+        private static readonly int InstanceOffset = Shader.PropertyToID("_InstanceOffset");
+        private const int BatchSize = 1023;
+        private float remainingLife;
         private bool weatherActive;
         private bool weatherSnow;
         private Vector3 weatherFollow;
@@ -222,15 +227,17 @@ namespace AegisWorld
             if (!AegisGpu.ComputeSupported) return;
             compute = Resources.Load<ComputeShader>("AEGIS_Gpu/AegisParticles");
             var shader = Shader.Find("AEGIS/GpuParticle");
-            if (!compute || !shader)
+            if (!compute || !compute.HasKernel("Simulate") || !shader || !shader.isSupported ||
+                GraphicsSettings.currentRenderPipeline == null)
             {
-                Debug.LogWarning("[AEGIS] GPU-Partikel nicht gefunden, Fallback aktiv.");
+                Debug.LogWarning("[AEGIS] GPU-Partikel oder URP nicht verfügbar, Fallback aktiv.");
                 return;
             }
             kernel = compute.FindKernel("Simulate");
             buffer = new ComputeBuffer(Capacity, 48);
             buffer.SetData(cpu);
-            material = new Material(shader);
+            material = new Material(shader) { enableInstancing = true };
+            drawProperties = new MaterialPropertyBlock();
             material.SetBuffer("_Particles", buffer);
             material.SetTexture("_MainTex", AegisCombatFx.ParticleTexture());
             quad = new Mesh
@@ -249,7 +256,10 @@ namespace AegisWorld
 
         private void OnDestroy()
         {
+            ready = false;
             if (buffer != null) buffer.Release();
+            if (material) Destroy(material);
+            if (quad) Destroy(quad);
         }
 
         private int dirtyStart = -1;
@@ -257,6 +267,7 @@ namespace AegisWorld
 
         private void Spawn(Vector3 pos, Vector3 vel, Color color, float life, float size)
         {
+            remainingLife = Mathf.Max(remainingLife, life);
             if (dirtyStart < 0) { dirtyStart = cursor; dirtyCount = 0; }
             cpu[cursor] = new Particle
             {
@@ -283,7 +294,7 @@ namespace AegisWorld
         public void Burst(Vector3 at, Color color, int count, float speed,
                           float gravity, float life, float size)
         {
-            if (!ready) return;
+            if (!CanDraw) return;
             int n = AegisCombatFx.Quality == 2 ? count * 3 : count;
             for (int i = 0; i < n; i++)
             {
@@ -313,7 +324,7 @@ namespace AegisWorld
             }
             if (Time.deltaTime > 0f)
                 fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / Time.deltaTime, 0.05f);
-            if (!ready) return;
+            if (!CanDraw) return;
 
             if (weatherActive)
             {
@@ -338,8 +349,12 @@ namespace AegisWorld
                 if (emit > 0) FlushDirty();
             }
 
+            // Do not dispatch or draw an empty buffer in the editor or menus.
+            if (remainingLife <= 0f) return;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            remainingLife -= dt;
             compute.SetBuffer(kernel, "_Particles", buffer);
-            compute.SetFloat("_DeltaTime", Mathf.Min(Time.deltaTime, 0.05f));
+            compute.SetFloat("_DeltaTime", dt);
             compute.SetFloat("_Gravity", weatherSnow && weatherActive ? 0.25f : 5.5f);
             compute.SetInt("_Count", Capacity);
             compute.Dispatch(kernel, Capacity / 64, 1, 1);
@@ -354,9 +369,9 @@ namespace AegisWorld
             {
                 // Einmal vorbereiten, danach kein GC pro Frame.
                 var list = new List<Matrix4x4[]>();
-                for (int start = 0; start < Capacity; start += 1023)
+                for (int start = 0; start < Capacity; start += BatchSize)
                 {
-                    int count = Mathf.Min(1023, Capacity - start);
+                    int count = Mathf.Min(BatchSize, Capacity - start);
                     var slice = new Matrix4x4[count];
                     for (int i = 0; i < count; i++) slice[i] = Matrix4x4.identity;
                     list.Add(slice);
@@ -364,12 +379,12 @@ namespace AegisWorld
                 slices = list.ToArray();
             }
             // DrawMeshInstanced nimmt max. 1023 Instanzen pro Aufruf.
-            // Instanz-ID beginnt pro Aufruf bei 0; Offset ueber Material-Property.
+            // Unity copies this property block per draw. Shared material changes would affect all batches.
             for (int i = 0; i < slices.Length; i++)
             {
-                material.SetInt("_InstanceOffset", i * 1023);
+                drawProperties.SetInt(InstanceOffset, i * BatchSize);
                 Graphics.DrawMeshInstanced(quad, 0, material, slices[i],
-                    slices[i].Length, null, ShadowCastingMode.Off, false);
+                    slices[i].Length, drawProperties, ShadowCastingMode.Off, false);
             }
         }
 
@@ -380,7 +395,7 @@ namespace AegisWorld
             string text =
                 "AEGIS GPU  ·  " + Mathf.RoundToInt(fpsSmooth) + " FPS  ·  " + ms.ToString("F1") + " ms\n" +
                 SystemInfo.graphicsDeviceName + "  ·  " + SystemInfo.graphicsMemorySize + " MB VRAM\n" +
-                "Compute-Partikel: " + (ready ? "aktiv (" + Capacity + ")" : "Fallback") +
+                "Compute-Partikel: " + (CanDraw ? "aktiv (" + Capacity + ")" : "Fallback") +
                 "  ·  FX-Qualitaet (F9): " + AegisCombatFx.Quality +
                 "  ·  Spring-Bones (F11): " + (AegisGpu.SpringEnabled ? "an" : "aus") + "\n" +
                 "PhysX 60 Hz  ·  GPU Skinning: Editor-Menue AEGIS/GPU/Einrichten";

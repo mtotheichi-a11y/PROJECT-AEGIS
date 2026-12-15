@@ -11,6 +11,7 @@ Shader "AEGIS/GpuParticle"
             ZWrite Off
             Cull Off
             HLSLPROGRAM
+            #pragma target 4.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
