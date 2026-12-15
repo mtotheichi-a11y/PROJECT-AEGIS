@@ -11,6 +11,9 @@ namespace DeadWorld
     internal static class Actors
     {
         public static readonly float[] Heights = {1.75f,1.69f,1.72f,1.80f,1.84f,1.66f,1.90f,1.87f};
+        // Median boot elevation relative to Atmung in the three deployed clips.
+        static readonly float[] BootOffsetMM={2.7f,2.5f,3,4.2f,3.7f,2.7f,3.2f,3.4f};
+        public static float BootOffset(int id)=>BootOffsetMM[id]*.001f;
         public static readonly string[] Outfits = {"Einsatz","After Dark","15.8","VRoid"};
         public static readonly Color[] Colors = {Color.white, new(.25f,.89f,1), new(1,.38f,.46f), new(1,.72f,.28f), new(.72f,.50f,1)};
         [Serializable] private class Surface { public string name = ""; public float[] linear = null; public float roughness = .6f; }

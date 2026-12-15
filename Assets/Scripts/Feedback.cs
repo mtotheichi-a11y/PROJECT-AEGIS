@@ -92,6 +92,9 @@ namespace DeadWorld
     {
         private void OnApplicationFocus(bool focus)
         {
+#if UNITY_EDITOR
+            if (Reviewing) return;
+#endif
             if(focus)return;
             Rumble.Stop();
             if(defense!=null)defense.paused=true;

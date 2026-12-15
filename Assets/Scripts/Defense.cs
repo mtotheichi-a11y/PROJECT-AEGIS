@@ -8,6 +8,7 @@ namespace DeadWorld
     {
         internal sealed class Enemy
         {
+            public int lane;
             public Machine rig;
             public GameObject body => rig.Body;
             public float initialHealth;
@@ -23,15 +24,15 @@ namespace DeadWorld
         private static readonly float[] EnemySpeed = { 2.4f, 3.8f, 1.8f, 1.65f, 1.38f, 3.15f };
         private static readonly float[] EnemyAttack = { 1, .72f, 1.34f, 1.95f, 1.08f, .82f };
         private static readonly string[] Techniques = { "Morgenriss", "Lichtanker", "Nebelbogen", "Überladung", "Aegisstoß" };
-        private int remaining, total, magazine, rounds, charge, kills;
-        private float health, spawn, cooldown, reloadTime;
+        private int magazine, rounds, charge, kills;
+        private float health, cooldown, reloadTime;
         private bool healed;
         public IReadOnlyList<Enemy> Active => enemies;
         public int Life => Mathf.Max(0,Mathf.CeilToInt(health));
         public int Maximum => Mathf.CeilToInt(MaxHealth);
         public int Charge => charge;
         public int Kills => kills;
-        public int Total => total;
+        public int Total => gate.Total;
         public bool CanHeal => !healed && state.med>0 && health<MaxHealth;
         public string Supplies => reloadTime>0?"Lädt …":$"{magazine} / {rounds}";
         public string Technique => Techniques[state.RoleIndex];
@@ -51,8 +52,27 @@ namespace DeadWorld
             return cycle[cursor++];
         }
         public bool paused, highCamera;
+        readonly GateRun gate=new();
+        public int Wave => gate.Wave;
+        public float BreakTime => gate.Pause;
+        public float Integrity => gate.Integrity;
+        const float StopLine=5.8f;
+        void ApproachGate(Enemy enemy,float dt)
+        {
+            var t=enemy.body.transform;
+            var before=t.position;
+            float pace=enemy.speed*(recovery[2]>15?.42f:1f);
+            float z=Mathf.MoveTowards(before.z,StopLine,dt*pace);
+            t.position=new Vector3(before.x,0,z);
+            t.rotation=Quaternion.Euler(0,180,0);
+            bool arrived=z<=StopLine;
+            if(arrived && recovery[0]<=16)
+                gate.Damage(dt,enemy.attack);
+            enemy.hit=Mathf.MoveTowards(enemy.hit,0,dt*7);
+            enemy.rig.Animate(dt,before.z-z,enemy.hit,arrived);
+        }
         public string Cue { get; private set; }
-        public string Status => $"LP {Mathf.Max(0, Mathf.CeilToInt(health))}   Munition {magazine}/{rounds}{(reloadTime > 0 ? " (lädt)" : "")}   Gegner {kills}/{total}   Spezial {charge}%";
+        public string Status => $"LP {Mathf.Max(0, Mathf.CeilToInt(health))}   Munition {magazine}/{rounds}{(reloadTime > 0 ? " (lädt)" : "")}   Gegner {kills}/{Total}   Spezial {charge}%";
         private int Capacity => Magazines[state.RoleIndex] + state.levels[0] - 1;
         private float MaxHealth => 100 + state.Fortification + state.ExtraHP + (state.levels[2]-1)*10 + (state.RoleIndex == 4 ? 20 : 0);
 
@@ -81,6 +101,7 @@ namespace DeadWorld
             return true;
         }
 
+        static readonly Vector3 ElevatedOffset=new(.42f,3.55f,-6.4f);
         static readonly Vector3 FollowOffset = new(.62f,1.86f,-3.22f);
 
         public Defense(World world, Campaign state)
@@ -89,7 +110,7 @@ namespace DeadWorld
             this.state = state;
             world.Player.position = Vector3.zero;
             // Start the live mission and the graphics review at the same camera pose.
-            world.Camera.transform.position = FollowOffset;
+            world.Camera.transform.position = ElevatedOffset;
             world.Player.rotation = Quaternion.identity;
             world.ShowCharacter(state.active,true);
             FormTeam();
@@ -97,8 +118,7 @@ namespace DeadWorld
             health = MaxHealth;
             magazine = Capacity;
             rounds = 85 + state.ExtraReserve + (state.levels[0]-1)*15;
-            total = remaining = Mathf.Min(8 + state.mission * 2, 26);
-            spawn = .5f;
+            highCamera=true;
         }
 
         public int Tick(float delta, float movement, bool guard, bool precision, Vector2? aim)
@@ -117,7 +137,7 @@ namespace DeadWorld
             world.Player.position = position;
             world.Animate(Mathf.Abs(movement) > .01f, guard, true, delta);
             world.Strafe(movement);
-            Vector3 cameraOffset = highCamera ? new(1.6f,4.3f,-6.8f) : precision ? new(.65f,1.8f,-2.05f) : FollowOffset;
+            Vector3 cameraOffset = highCamera && !precision ? ElevatedOffset : precision ? new(.65f,1.8f,-2.05f) : FollowOffset;
             world.Camera.transform.position = Vector3.Lerp(world.Camera.transform.position, position + cameraOffset, 1-Mathf.Exp(-11*delta));
             world.Camera.transform.LookAt(position + new Vector3(.35f,1.1f,9));
             cooldown -= delta;
@@ -132,8 +152,10 @@ namespace DeadWorld
                 }
             }
 
-            spawn -= delta;
-            if (remaining > 0 && spawn <= 0 && enemies.Count < 7) Spawn();
+            int previousWave=Wave;
+            int lane=gate.Advance(delta,out bool finalUnit);
+            if(previousWave!=Wave)Cue="Welle "+Wave;
+            if(lane>=0)Spawn(lane,finalUnit);
             Enemy nearest = null;
             float closest = float.PositiveInfinity;
             foreach (Enemy enemy in enemies)
@@ -141,23 +163,9 @@ namespace DeadWorld
                 Transform target = enemy.body.transform;
                 float gap = Vector3.Distance(target.position, position);
                 if (gap < closest) { closest = gap; nearest = enemy; }
-                Vector3 look = position - target.position;
-                if (look.sqrMagnitude > .01f) target.rotation = Quaternion.LookRotation(look);
-                enemy.phase += delta * (5 + enemy.speed);
-                enemy.hit = Mathf.MoveTowards(enemy.hit, 0, delta * 7);
-                Vector3 before = target.position;
-                if (gap > 1.65f)
-                {
-                    Vector3 goal=position;
-                    if(enemy.rig.Kind==5 && gap>4)
-                        goal.x+=Mathf.Sin(enemy.phase*.34f)*Mathf.Min(gap,6);
-                    float pace=enemy.rig.Kind==4&&gap<6?1.45f:1f;
-                    Vector3 next=Vector3.MoveTowards(target.position, goal, pace*enemy.speed*delta*(recovery[2]>15?.42f:1f));
-                    next.x=Mathf.Clamp(next.x,-4.55f,4.55f);
-                    target.position=next;
-                }
-                else if(recovery[0]<=16)health -= delta * (guard ? 5 : 13) * enemy.attack;
-                enemy.rig.Animate(delta,Vector3.Distance(target.position,before),enemy.hit,gap<=1.65f);
+                ApproachGate(enemy,delta);
+                if(target.position.z<=StopLine && recovery[0]<=16)
+                    health-=delta*(guard?1.5f:3.5f)*enemy.attack;
             }
             if(health<previous&&Hurt<=0)
             {
@@ -171,27 +179,24 @@ namespace DeadWorld
                 if (aim.HasValue) Fire(aim.Value);
                 else if (state.automatic && nearest != null) Fire(world.Camera.WorldToScreenPoint(nearest.body.transform.position + Vector3.up));
             }
-            if (health <= 0) return -1;
+            if (health <= 0 || Integrity <= 0) return -1;
             SupportTick(delta,nearest!=null&&nearest.health>0?nearest:null);
-            return remaining == 0 && enemies.Count == 0 ? 1 : 0;
+            return gate.Won ? 1 : 0;
         }
 
-        private void Spawn()
+        private void Spawn(int lane,bool boss)
         {
-            bool boss = remaining==1 && state.mission%5==0;
             int kind = boss?2:NextKind();
             int profile = boss?3:kind==3?0:kind;
             var machine = new Machine(world.Root,kind,true);
-            machine.Body.transform.position = new Vector3(Random.Range(-4.3f,4.3f), 0, Random.Range(19f,24f));
-            float start = EnemyHealth[profile]+Mathf.Min(state.mission*2,40);
+            machine.Body.transform.position = new Vector3((lane-1.5f)*2.8f,0,22);
+            float start = EnemyHealth[profile]+Wave*3;
             enemies.Add(new Enemy {
-                rig = machine, initialHealth = start,
+                lane=lane, rig = machine, initialHealth = start,
                 health = start,
-                speed = EnemySpeed[profile] + Mathf.Min(state.mission*.06f,.9f),
+                speed = EnemySpeed[profile] + Wave*.14f,
                 attack = EnemyAttack[profile], phase = Random.value * 6.28f
             });
-            remaining--;
-            spawn = Mathf.Max(.55f,1.65f-state.mission*.075f);
         }
 
         private void Fire(Vector2 aim)
@@ -225,6 +230,11 @@ namespace DeadWorld
             AegisGpu.Debris(enemy.body, (enemy.body.transform.position - world.Player.position).normalized * 2.2f);
             AegisAudio.Play(AegisAudio.Sfx.Kill, .8f);
             enemies.Remove(enemy);
+            if(gate.Release(enemy.lane))
+            {
+                rounds+=24;
+                Cue="Welle abgewehrt";
+            }
             enemy.body.SetActive(false);
             Object.Destroy(enemy.body);
             kills++;

@@ -93,7 +93,7 @@ namespace DeadWorld
             }
             Plate(new Rect(0,0,1280,48),Steel);
             Text(new Rect(21,3,354,42),"PROJECT  AEGIS",29,Color.white);
-            Text(new Rect(350,5,316,37),$"KAMPAGNE    /    EINSATZ  {state.mission:00}",16,Blue);
+            Text(new Rect(350,5,316,37),$"NORDTOR 03     /     WELLE  {d.Wave} / 3",16,Blue);
             if(Key(new Rect(694,4,162,39),"KAMERA   [V]",Soft,d.highCamera)) d.highCamera=!d.highCamera;
             if(Key(new Rect(862,4,208,39),"AUSRÜSTUNG   [I]",Soft)) showGear=true;
             if(Key(new Rect(1077,4,194,39),d.paused?"WEITER":"PAUSE   [ESC]",Gold)) d.paused=!d.paused;
@@ -104,8 +104,8 @@ namespace DeadWorld
             Text(new Rect(136,91,224,20),Campaign.Roles[id],14,Blue);
             Bar(new Rect(135,116,221,18),(float)d.Life/d.Maximum,new Color(.89f,.14f,.29f));
             Text(new Rect(140,115,208,20),$"LEBEN    {d.Life} / {d.Maximum}",12,Color.white);
-            Bar(new Rect(135,139,221,17),state.mood[id]*.01f,new Color(.07f,.42f,1));
-            Text(new Rect(140,138,209,19),$"MORAL    {state.mood[id]} %",12,Color.white);
+            Bar(new Rect(135,139,221,17),d.Charge*.01f,new Color(.07f,.42f,1));
+            Text(new Rect(140,138,209,19),$"ENERGIE    {d.Charge} %",12,Color.white);
             for(int j=0,n=0;j<Campaign.Team.Length&&n<3;j++)
             {
                 if(j==id||!state.squad[j]) continue;
@@ -118,8 +118,9 @@ namespace DeadWorld
                 if(GUI.Button(row,GUIContent.none,GUIStyle.none))d.Switch(j);
             }
             Plate(new Rect(438,59,407,68),Gold);
-            Text(new Rect(458,62,381,23),$"ZIEL    /    {Campaign.Weather[state.weather].ToUpperInvariant()}",14,Gold);
-            Text(new Rect(458,87,381,32),$"Stützpunkt Nord sichern     {d.Kills} / {d.Total}",19,Color.white);
+            Text(new Rect(458,62,381,23),d.BreakTime>0 ? $"NÄCHSTE WELLE IN {Mathf.CeilToInt(d.BreakTime)} s" : $"TOR HALTEN    /    {Campaign.Weather[state.weather].ToUpperInvariant()}",14,Gold);
+            Text(new Rect(458,87,381,32),$"Tor  {Mathf.CeilToInt(d.Integrity)} %     •     {d.Kills} / {d.Total} abgewehrt",19,Color.white);
+            Bar(new Rect(440,121,403,5),d.Integrity*.01f,d.Integrity<35?Color.red:Blue);
             DrawRadar(d);
             Plate(new Rect(12,565,304,119),Steel);
             Text(new Rect(25,570,274,24),"SITREP / EINSATZPROTOKOLL",14,Blue);

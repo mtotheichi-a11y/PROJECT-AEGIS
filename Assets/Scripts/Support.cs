@@ -40,7 +40,7 @@ namespace DeadWorld
                 var parent=Friends[i]=new GameObject(Campaign.Team[id]).transform;
                 FriendIds[i]=id;
                 parent.SetParent(world.Root,false);
-                parent.position=new Vector3(i==0?-2.45f:i==1?2.45f:3.72f,0,1.02f);
+                parent.position=new Vector3(i==0?-4.6f:i==1?4.6f:-3.12f,-Actors.BootOffset(id),1.72f);
                 var ally=Actors.Create(parent,id,0,state.accents[id],state.builds[id],state.muscle[id]);
                 if(!ally)continue;
                 var motion=ally.GetComponentInChildren<Animation>();

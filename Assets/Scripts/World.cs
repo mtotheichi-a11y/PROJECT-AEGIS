@@ -45,7 +45,7 @@ namespace DeadWorld
             sun.shadows = LightShadows.Soft;
             rim = Illuminate("Konturlicht", new Vector3(27, 154), new Color(.54f, .75f, 1f), .38f);
             Build();
-            AegisWorld.AegisWorldSpawner.DecorateWorld(Root);
+            CharlieGate.Build(Root);
         }
 
         private void Build()
@@ -72,14 +72,6 @@ namespace DeadWorld
                                 lit ? Finish.LitWindow : Finish.Glass);
                         }
                 }
-                for (int i = 0; i < 3; i++)
-                    Box(new(side*(2.5f+i*.65f), .41f, 1.65f), new(.64f,.81f,.42f), new(.41f,.42f,.37f));
-            }
-            Box(new(0,.12f,-5), new(16,.25f,4.2f), new(.25f,.31f,.34f));
-            for (int i = 0; i < Points.Length; i++)
-            {
-                Box(Points[i] + Vector3.up*.48f, new(1.18f,.72f,.89f), new(.24f,.34f,.39f), Finish.Metal);
-                Box(Points[i] + new Vector3(0,.89f,.15f), new(.58f,.13f,.08f), new(.23f,.83f,.76f), Finish.Signal);
             }
         }
 
@@ -132,6 +124,9 @@ namespace DeadWorld
                 visual.SetParent(Player, false);
             }
 
+            visual.localPosition=Vector3.zero;
+            visual.localRotation=Quaternion.identity;
+            recoil=0;
             model = Actors.Create(visual, index, deployed ? 0 : State.looks[index], State.accents[index], State.builds[index], State.muscle[index]);
             if (model == null)
             {
@@ -186,7 +181,7 @@ namespace DeadWorld
             if (animator && motionParameter) animator.SetBool("Moving", moving);
             if (animator && guardParameter) animator.SetBool("Guard", guard || deployed);
             recoil = Mathf.MoveTowards(recoil, 0, delta * 6);
-            Vector3 position = new(0, 0, -.018f * recoil);
+            Vector3 position = new(0, deployed ? -Actors.BootOffset(State.active) : 0, -.018f * recoil);
             visual.localPosition = Vector3.Lerp(visual.localPosition, position, 1-Mathf.Exp(-11*delta));
             visual.localRotation = Quaternion.Euler(-1.6f*recoil, 0, 0);
         }

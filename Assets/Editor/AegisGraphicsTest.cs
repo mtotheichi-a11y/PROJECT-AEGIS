@@ -25,7 +25,7 @@ namespace DeadWorld
 
         public static void StartFromLauncher() => EditorApplication.delayCall += Begin;
 
-        [MenuItem("AEGIS/Grafik testen (Studio, HQ, Arena)", false, 2)]
+        [MenuItem("AEGIS/Charlie testen (Nordtor)", false, 2)]
         static void Begin()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;

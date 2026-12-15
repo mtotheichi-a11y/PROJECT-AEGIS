@@ -25,24 +25,22 @@ namespace DeadWorld
         {
 #if UNITY_EDITOR
             reviewDir = UnityEditor.SessionState.GetString("AEGIS.GraphicsRun", "");
-            if (Reviewing) state = new Campaign();
-            else
 #endif
-            state = Progress.Load(out notice);
+            state = new Campaign { automatic=false,med=3 };
+            for(int i=0;i<state.squad.Length;i++) state.squad[i]=true;
+            state.accents=new[]{1,4,3,1,2,2,3,4};
             world = new World { State = state };
-            world.ShowCharacter(state.active);
+            GateSelection();
             world.SetWeather(state.weather, state.lowQuality);
 #if UNITY_EDITOR
             if (Reviewing)
             {
-                PreviewCamera();
                 StartCoroutine(ReviewGraphics());
                 return;
             }
 #endif
             AegisAudio.Muted = state.mute;
             AegisAudio.Music(true);
-            PreviewCamera();
             page = Page.Map;
         }
 
@@ -89,6 +87,11 @@ namespace DeadWorld
             if (Reviewing) return;
 #endif
             Rumble.Tick();
+            if (defense==null)
+            {
+                world.Animate(false,false,false,Time.deltaTime);
+                return;
+            }
             if(showGear || (defense!=null && defense.paused))Rumble.Stop();
             if (Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen=!Screen.fullScreen;
             if (baseView!=null) { if(Input.GetKeyDown(KeyCode.Escape))ExitPost(); return; }
@@ -150,37 +153,6 @@ namespace DeadWorld
                 return;
             }
 
-            if (walking)
-            {
-                if (Input.GetKeyDown(KeyCode.Escape)) { LeaveBase(); return; }
-                Vector3 direction = new(Axis(KeyCode.A, KeyCode.D, KeyCode.LeftArrow, KeyCode.RightArrow), 0,
-                    Axis(KeyCode.S, KeyCode.W, KeyCode.DownArrow, KeyCode.UpArrow));
-                Transform player = world.Player;
-                Vector3 next = player.position + Vector3.ClampMagnitude(direction, 1) * delta * 3.2f;
-                // Erweiterter Laufbereich inkl. betretbarer Gebaeude beidseitig der Strasse;
-                // Wandkollision (Tuerluecken frei) ueber AegisInteriors.Resolve.
-                next = new Vector3(Mathf.Clamp(next.x,-13.4f,13.4f), .25f, Mathf.Clamp(next.z,-8.2f,18.8f));
-                player.position = AegisInteriors.Resolve(next);
-                if (direction.sqrMagnitude > .01f) player.rotation = Quaternion.LookRotation(direction);
-                world.Animate(direction.sqrMagnitude > .01f, false, false, delta);
-                AegisAudio.Steps(delta, direction.sqrMagnitude > .01f, 0, .4f);
-                bool inside = AegisInteriors.IsInside(player.position);
-                world.Camera.transform.position = player.position +
-                    (inside ? new Vector3(0,7.2f,-4.4f) : new Vector3(0,5.3f,-5.7f));
-                world.Camera.transform.LookAt(player.position + Vector3.forward);
-                nearest = -1;
-                float distance = 1.65f;
-                for (int i = 0; i < world.Points.Length; i++)
-                {
-                    float gap = Vector3.Distance(player.position, world.Points[i]);
-                    if (gap < distance) { nearest = i; distance = gap; }
-                }
-                if (Input.GetKeyDown(KeyCode.E)) OpenPoint();
-                return;
-            }
-            if(page!=Page.Options && Input.GetKeyDown(KeyCode.B)){OpenPost();return;}
-            if(page!=Page.Options && Input.GetKeyDown(KeyCode.M))page=Page.Map;
-            world.Animate(false, false, false, delta);
         }
 
         private static float Axis(KeyCode negative, KeyCode positive, KeyCode alternateNegative, KeyCode alternatePositive) =>
@@ -214,13 +186,11 @@ namespace DeadWorld
         private void EndMission(bool win, bool abort)
         {
             AegisAudio.Play(win ? AegisAudio.Sfx.Victory : AegisAudio.Sfx.Defeat, .9f);
-            if (win) AegisAudio.Play(AegisAudio.Sfx.Explosion, .35f);
+            verdict=abort?"ABBRUCH":win?"TOR GEHALTEN  /  3 WELLEN":"TOR VERLOREN  /  WELLE "+defense.Wave;
             defense.Clear();
-            defense = null;
-            world.ShowCharacter(state.active);
-            if (win) state.Win();
-            Persist(win ? "Einsatz gewonnen. Belohnung verbucht." : abort ? "Einsatz abgebrochen." : "Der Stützpunkt wurde überrannt.");
-            PreviewCamera();
+            defense=null;
+            GateSelection();
+            AegisCombatFx.SetRain(Vector3.zero,state.weather==1);
         }
 
         private void EnterBase()
@@ -254,12 +224,6 @@ namespace DeadWorld
         private void Persist(string message)
         {
             notice = message;
-            try { Progress.Save(state); }
-            catch (Exception ex) when (Progress.IsReadFailure(ex))
-            {
-                notice = message + " Speichern fehlgeschlagen: " + ex.Message;
-                Debug.LogWarning(notice);
-            }
         }
 
         private void Import()
@@ -289,6 +253,7 @@ namespace DeadWorld
                 return;
             }
             InitStyles();
+            if(defense==null){ GateMenu(); return; }
             if(baseView!=null){DrawPost();return;}
             if(drive!=null){DrawDrive();return;}
             if(gallery!=null){DrawGallery();return;}

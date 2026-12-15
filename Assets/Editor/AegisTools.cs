@@ -11,7 +11,7 @@ namespace DeadWorld
     {
         private const string Scene = "Assets/Scenes/DeadWorld.unity";
         private static readonly string[] Team = {"viki","sophia","mara","jonas","alex","lena","erik","tom"};
-        [MenuItem("AEGIS/Studio starten",false,0)]
+        [MenuItem("AEGIS/Charlie starten",false,0)]
         public static void Play()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -29,7 +29,7 @@ namespace DeadWorld
                 .Concat(new[] {"viki","sophia","mara","lena"}.Select(key => "Aegis/" + key + "_night.fbx"))
                 .Concat(Team.Take(5).Select(key => "Characters/" + key + "_refined.fbx"))
                 .Concat(Machine.Assets.Select(key => "Nordpass/" + key + ".bytes"))
-                .Concat(new[] {"Nordpass/gear.png","Nordpass/team.png","Nordpass/Bezirk.png"});
+                .Concat(new[] {"Nordpass/Visuals.bytes","Nordpass/gear.png","Nordpass/team.png","Nordpass/Bezirk.png"});
             var missing = expected.Where(path => !File.Exists("Assets/Resources/" + path)).ToArray();
             if (missing.Length > 0)
                 throw new InvalidDataException("Unvollständiges Projekt. Unter Assets/Resources fehlen " +

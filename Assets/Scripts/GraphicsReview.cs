@@ -17,67 +17,43 @@ namespace DeadWorld
             if (!GraphicsSettings.currentRenderPipeline ||
                 GraphicsSettings.currentRenderPipeline.GetType().Name != "UniversalRenderPipelineAsset")
                 throw new InvalidDataException("URP ist nicht aktiv.");
-            yield return CaptureReview("01-Start");
-            OpenStudio();
-            for (int i=0; i<Campaign.Team.Length; ++i)
+            state.automatic=false;
+            for(int i=0;i<Campaign.Team.Length;i++)
             {
-                studio.ReviewPose(i,0,2,0);
-                yield return CaptureReview("02-" + Actors.Key(i));
+                state.active=i;
+                GateSelection();
+                string key=Actors.Key(i);
+                world.Camera.transform.position=new Vector3(0,1.42f,-1.06f);
+                world.Camera.transform.LookAt(new Vector3(0,Actors.Heights[i]-.24f,0));
+                yield return CaptureReview(key+"-01-Portrait");
+                world.Player.rotation=Quaternion.Euler(0,112,0);
+                world.Camera.transform.position=new Vector3(0,1.1f,-2.62f);
+                world.Camera.transform.LookAt(new Vector3(0,.96f,0));
+                world.Animate(false,false,true,.2f);
+                yield return new WaitForSeconds(.35f);
+                yield return CaptureReview(key+"-02-Profil");
+                world.Player.rotation=Quaternion.Euler(0,28,0);
+                world.Animate(false,true,true,.2f);
+                yield return new WaitForSeconds(.35f);
+                yield return CaptureReview(key+"-03-Deckung");
             }
-            studio.ReviewPose(1,0,2,1);
-            yield return CaptureReview("03-Sophia-Realismus");
-            studio.ReviewPose(1,0,0,1);
-            yield return CaptureReview("04-Ganzkoerper");
-            studio.ReviewPose(1,1,1,.5f);
-            yield return CaptureReview("05-After-Dark");
-            CloseStudio(false);
-            OpenPost();
-            yield return CaptureReview("06-HQ");
-            ExitPost();
-            var room = new Vector3(-10.6f,0,-.5f);
-            world.Player.position = room + new Vector3(1.3f,.25f,-.5f);
-            world.Camera.transform.position = room + new Vector3(0,7.2f,-4.4f);
-            world.Camera.transform.LookAt(room + Vector3.forward*.45f);
-            yield return new WaitForSeconds(.35f);
-            yield return CaptureReview("07-Besatzung");
-            PreviewCamera();
-            yield return new WaitForSeconds(.25f);
-
-            OpenGallery();
-            for (int i=0; i<Machine.Names.Length; i++)
-            {
-                if (i!=0) DisplayMachine(i);
-                gallery.Body.transform.position = Vector3.zero;
-                yield return CaptureReview("08-" + Machine.Assets[i]);
-            }
-            CloseGallery();
-            NewDrive();
-            for (int i=0; i<PassDrive.Names.Length; i++)
-            {
-                drive.Select(i);
-                drive.ReviewAngle();
-                yield return CaptureReview("09-" + PassDrive.Names[i]);
-            }
-            LeavePass();
-
-            state.weather = 0;
-            world.SetWeather(0,false);
-            defense = new Defense(world, state);
-            defense.Tick(1f/60,0,false,false,null);
-            yield return CaptureReview("10-Arena-Klar");
-            state.weather = 2;
-            world.SetWeather(2,false);
-            defense.Tick(1f/60,0,false,false,null);
-            yield return CaptureReview("11-Arena-Nebel");
-            state.weather = 1;
-            world.SetWeather(1,false);
-            for (int i=0; i<45; i++)
+            state.active=0;
+            defense=new Defense(world,state);
+            defense.highCamera=true;
+            for(int i=0;i<280;i++)
             {
                 defense.Tick(1f/60,0,false,false,null);
-                yield return null;
+                if(i%10==0)yield return null;
             }
-            yield return new WaitForSeconds(1f);
-            yield return CaptureReview("12-Arena-Regen");
+            if (defense.Active.Count<2)throw new InvalidDataException("Welle 1 fehlt am Tor.");
+            foreach(int weather in new[]{0,2,1})
+            {
+                state.weather=weather;
+                world.SetWeather(weather,false);
+                defense.Tick(1f/60,0,false,false,null);
+                yield return new WaitForSeconds(weather==1?1.1f:.3f);
+                yield return CaptureReview("Nordtor-"+Campaign.Weather[weather]);
+            }
             // Shut the mission down while the scene and its services are still alive.
             defense.Clear();
             defense = null;

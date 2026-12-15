@@ -31,7 +31,7 @@ public static class AegisExeBuild
 
         string outputDir = Path.Combine("Builds", "Windows");
         Directory.CreateDirectory(outputDir);
-        string outputPath = Path.Combine(outputDir, "PROJECT-AEGIS_BETA_1.1.exe");
+        string outputPath = Path.Combine(outputDir, "PROJECT-AEGIS_CHARLIE.exe");
 
         var options = new BuildPlayerOptions
         {
@@ -45,7 +45,7 @@ public static class AegisExeBuild
         if (report.summary.result != BuildResult.Succeeded || !File.Exists(outputPath))
             throw new System.InvalidOperationException($"AEGIS EXE-Build fehlgeschlagen ({report.summary.result}). Siehe Console und Editor.log.");
 
-        Debug.Log($"AEGIS BETA 1.1 EXE gebaut: {outputPath} ({report.summary.totalSize / (1024 * 1024)} MB)");
+        Debug.Log($"AEGIS CHARLIE EXE gebaut: {outputPath} ({report.summary.totalSize / (1024 * 1024)} MB)");
         if (!Application.isBatchMode) EditorUtility.RevealInFinder(outputPath);
     }
 }

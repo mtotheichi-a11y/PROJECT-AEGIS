@@ -4,10 +4,11 @@
 PlayerSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 28
-  productGUID: 5eb5e39539b84bc48ba079823c96a592
+  productGUID: 2f32daafe4bc48179ae0fa94722df503
   companyName: DefaultCompany
-  productName: PROJECT AEGIS
-  bundleVersion: BETA 1.1
+  productName: PROJECT AEGIS CHARLIE
+  bundleVersion: CHARLIE
+  m_ActiveColorSpace: 1
   m_MTRendering: 1
   mobileMTRendering:
     Android: 1
